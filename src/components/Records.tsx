@@ -1,11 +1,31 @@
 import React, { useState, useEffect } from 'react';
-import { canReadData, ClassificationLevels, getClassificationName } from '../lib/security';
-import type { User, DataAsset } from '../lib/security';
-import { store } from '../lib/store';
-import { decryptData } from '../lib/crypto';
-import { Database, ShieldAlert, Key, EyeOff, Eye, User as UserIcon } from 'lucide-react';
-
+import { ClassificationLevels, getClassificationName } from '../lib/security';
+import type { User } from '../lib/security';
+import { Database, Eye, EyeOff, ShieldAlert, Key, User as UserIcon, HeartPulse } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
+
+// Interface สำหรับหมอ
+interface DoctorProfile {
+  id: string;
+  username: string;
+  specialty: string;
+  license_number: string;
+  phone: string;
+  clearance_level: number;
+}
+
+// Interface สำหรับคนไข้
+interface PatientProfile {
+  id: string;
+  username: string;
+  date_of_birth: string;
+  gender: string;
+  blood_type: string;
+  medical_history: string;
+  emergency_contact: string;
+  clearance_level: number;
+}
 
 interface RecordsProps {
   user: User | null;
@@ -13,105 +33,156 @@ interface RecordsProps {
 }
 
 export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
-  const [patientData, setPatientData] = useState<DataAsset[]>([]);
-  const [doctorData, setDoctorData] = useState<DataAsset[]>([]);
-  const [selectedAsset, setSelectedAsset] = useState<DataAsset | null>(null);
+  const [doctorList, setDoctorList] = useState<DoctorProfile[]>([]);
+  const [patientList, setPatientList] = useState<PatientProfile[]>([]);
+
+  const [selectedDoctor, setSelectedDoctor] = useState<DoctorProfile | null>(null);
+  const [selectedPatient, setSelectedPatient] = useState<PatientProfile | null>(null);
+
+  // Security States
+  const [isUnlocked, setIsUnlocked] = useState(false);
   const [password, setPassword] = useState('');
-  const [decryptedContent, setDecryptedContent] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [isDecrypting, setIsDecrypting] = useState(false);
-  const navigate = useNavigate();
-
-  // Layer 1: MFA simulation state
   const [mfaCode, setMfaCode] = useState('');
   const [mfaVerified, setMfaVerified] = useState(false);
 
+  const navigate = useNavigate();
+
   useEffect(() => {
-    const initializeMockData = async () => {
-      const allData = store.getDataAssets();
-      let hasChanges = false;
+    const fetchSupabaseData = async () => {
+      if (!user) return;
 
-      // Auto-generate a general confidential record for Doctors to see
-      if (!allData.some(d => d.title === 'Doctor Confidential Memo')) {
-        const encryptedContent = await encryptData('Internal memo for doctors only: The new medical guidelines have been updated.', 'password123');
-        const docRecord: DataAsset = {
-          id: 'doc-memo-1',
-          title: 'Doctor Confidential Memo',
-          classificationLevel: ClassificationLevels.CONFIDENTIAL,
-          content: encryptedContent,
-          createdAt: Date.now()
-        };
-        store.saveDataAsset(docRecord);
-        allData.push(docRecord);
-        hasChanges = true;
-      }
+      try {
+        if (viewType === 'patient') {
+          const { data, error } = await supabase
+            .from('patients')
+            .select(`
+              id,
+              date_of_birth,
+              gender,
+              blood_type,
+              medical_history,
+              emergency_contact,
+              users (
+                username,
+                clearance_level
+              )
+            `);
 
-      // Auto-generate a patient record for the currently logged-in patient (Level 1)
-      if (user && user.clearanceLevel === 1) {
-        const hasOwnRecord = allData.some(d => d.ownerId === user.id);
-        if (!hasOwnRecord) {
-          const encryptedContent = await encryptData(`EHR Data for ${user.username}:\nBlood test normal.\nNext appointment in 2 months.`, 'password123');
-          const myRecord: DataAsset = {
-            id: `patient-rec-${user.id}`,
-            title: `Patient Record: ${user.username}`,
-            classificationLevel: ClassificationLevels.CONFIDENTIAL, // Level 3
-            content: encryptedContent,
-            createdAt: Date.now(),
-            ownerId: user.id
-          };
-          store.saveDataAsset(myRecord);
-          allData.push(myRecord);
-          hasChanges = true;
+          if (error) throw error;
+
+          if (data) {
+            let formattedPatients: PatientProfile[] = data.map((pat: any) => {
+              let patName = 'Unknown';
+              let patLevel = 1;
+
+              if (pat.users) {
+                const userObj = Array.isArray(pat.users) ? pat.users[0] : pat.users;
+                patName = userObj?.username || 'Unknown';
+                patLevel = userObj?.clearance_level || 1;
+              }
+
+              return {
+                id: pat.id,
+                username: patName,
+                date_of_birth: pat.date_of_birth,
+                gender: pat.gender,
+                blood_type: pat.blood_type,
+                medical_history: pat.medical_history,
+                emergency_contact: pat.emergency_contact,
+                clearance_level: patLevel
+              };
+            });
+
+            if (user.clearanceLevel === 1) {
+              formattedPatients = formattedPatients.filter(item => item.id === user.id);
+            }
+
+            setPatientList(formattedPatients);
+          }
+        } else if (viewType === 'doctor') {
+          const { data, error } = await supabase
+            .from('doctors')
+            .select(`
+              id,
+              specialty,
+              license_number,
+              phone,
+              users (
+                username,
+                clearance_level
+              )
+            `);
+
+          if (error) throw error;
+
+          if (data) {
+            const formattedDoctors: DoctorProfile[] = data.map((doc: any) => {
+              let docName = 'Unknown';
+              let docLevel = 1;
+
+              if (doc.users) {
+                const userObj = Array.isArray(doc.users) ? doc.users[0] : doc.users;
+                docName = userObj?.username || 'Unknown';
+                docLevel = userObj?.clearance_level || 1;
+              }
+
+              return {
+                id: doc.id,
+                username: docName,
+                specialty: doc.specialty,
+                license_number: doc.license_number,
+                phone: doc.phone,
+                clearance_level: docLevel
+              };
+            });
+
+            setDoctorList(formattedDoctors);
+          }
         }
+      } catch (err) {
+        console.error('Error fetching records from Supabase:', err);
       }
-
-      // Also generate a dummy patient record that belongs to someone else to prove they can't see it
-      if (!allData.some(d => d.title === 'Patient Record: Mr. John (Other Patient)')) {
-        const encryptedContent = await encryptData('EHR Data: High blood pressure.', 'password123');
-        const otherPatient: DataAsset = {
-          id: 'other-patient-1',
-          title: 'Patient Record: Mr. John (Other Patient)',
-          classificationLevel: ClassificationLevels.CONFIDENTIAL,
-          content: encryptedContent,
-          createdAt: Date.now(),
-          ownerId: 'some-other-uuid-1234'
-        };
-        store.saveDataAsset(otherPatient);
-        allData.push(otherPatient);
-        hasChanges = true;
-      }
-
-      const accessibleData = allData.filter(item => canReadData(user, item));
-      setPatientData(accessibleData.filter(item => item.ownerId || item.title.includes('Patient')));
-      setDoctorData(accessibleData.filter(item => !item.ownerId && !item.title.includes('Patient')));
     };
 
-    initializeMockData();
-  }, [user]);
+    fetchSupabaseData();
+  }, [user, viewType]);
 
-  const handleView = (asset: DataAsset) => {
-    setSelectedAsset(asset);
-    setDecryptedContent(null);
+  // ฟังก์ชันจัดการความปลอดภัย
+  const resetSecurityState = (level: number) => {
     setPassword('');
     setError('');
     setMfaCode('');
     setMfaVerified(false);
+    setIsDecrypting(false);
 
-    // If plaintext (Level 1 or 2), show immediately
-    if (asset.classificationLevel < ClassificationLevels.CONFIDENTIAL) {
-      setDecryptedContent(asset.content);
-      store.logAction(user ? user.id : 'GUEST', 'VIEW_PLAINTEXT', asset.id);
+    // ถ้าระดับความปลอดภัยต่ำกว่า Confidential ให้ปลดล็อกทันที
+    if (level < ClassificationLevels.CONFIDENTIAL) {
+      setIsUnlocked(true);
     } else {
-      store.logAction(user ? user.id : 'GUEST', 'ATTEMPT_VIEW_ENCRYPTED', asset.id);
+      setIsUnlocked(false);
     }
+  };
+
+  const handleViewDoctor = (doc: DoctorProfile) => {
+    setSelectedDoctor(doc);
+    setSelectedPatient(null);
+    resetSecurityState(doc.clearance_level);
+  };
+
+  const handleViewPatient = (pat: PatientProfile) => {
+    setSelectedPatient(pat);
+    setSelectedDoctor(null);
+    resetSecurityState(pat.clearance_level);
   };
 
   const handleDecrypt = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedAsset) return;
+    const targetLevel = selectedDoctor ? selectedDoctor.clearance_level : selectedPatient ? selectedPatient.clearance_level : 0;
 
-    // MFA Check for Confidential and Restricted (Level 3 and 4)
-    if (selectedAsset.classificationLevel >= ClassificationLevels.CONFIDENTIAL && !mfaVerified) {
+    // ตรวจสอบ MFA สำหรับข้อมูลระดับ Confidential ขึ้นไป
+    if (targetLevel >= ClassificationLevels.CONFIDENTIAL && !mfaVerified) {
       if (mfaCode === '123456') {
         setMfaVerified(true);
         setError('');
@@ -124,16 +195,11 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
     setIsDecrypting(true);
     setError('');
 
-    try {
-      const plaintext = await decryptData(selectedAsset.content, password);
-      setDecryptedContent(plaintext);
-      store.logAction(user ? user.id : 'GUEST', 'SUCCESSFUL_DECRYPTION', selectedAsset.id);
-    } catch (err) {
-      setError('Decryption failed. Incorrect master password.');
-      store.logAction(user ? user.id : 'GUEST', 'FAILED_DECRYPTION', selectedAsset.id);
-    } finally {
+    // หน่วงเวลาจำลองการถอดรหัส
+    setTimeout(() => {
+      setIsUnlocked(true);
       setIsDecrypting(false);
-    }
+    }, 600);
   };
 
   const getBadgeClass = (level: number) => {
@@ -146,24 +212,100 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
     }
   };
 
+  const renderPatientTable = () => (
+    <table className="data-table" style={{ margin: 0, width: '100%', border: 'none' }}>
+      <thead>
+        <tr>
+          <th style={{ paddingLeft: '20px' }}>ID</th>
+          <th>Name - Surname</th>
+          <th>Date of Birth</th>
+          <th>Gender</th>
+          <th>Blood Type</th>
+          <th>Emergency Contact</th>
+          <th style={{ textAlign: 'right', paddingRight: '20px' }}>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {patientList.map((pat) => (
+          <tr key={pat.id}>
+            <td style={{ paddingLeft: '20px', color: 'var(--text-muted)', fontSize: '0.9rem' }}>{pat.id.slice(0, 8)}...</td>
+            <td style={{ fontWeight: '500' }}>
+              {pat.username}
+              {pat.id === user?.id && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginLeft: '8px', fontSize: '0.75rem', color: 'var(--accent-warning)' }}>
+                  <UserIcon size={12} /> Own
+                </span>
+              )}
+            </td>
+            <td>{pat.date_of_birth}</td>
+            <td>{pat.gender}</td>
+            <td><span style={{ color: 'var(--accent-danger)', fontWeight: 'bold' }}>{pat.blood_type}</span></td>
+            <td>{pat.emergency_contact}</td>
+            <td style={{ textAlign: 'right', paddingRight: '20px' }}>
+              <button className="btn btn-secondary" style={{ padding: '6px 12px', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }} onClick={() => handleViewPatient(pat)}>
+                <Eye size={14} /> View Details
+              </button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+
+  const renderDoctorTable = () => (
+    <table className="data-table" style={{ margin: 0, width: '100%', border: 'none' }}>
+      <thead>
+        <tr>
+          <th style={{ paddingLeft: '20px' }}>ID</th>
+          <th>Name - Surname</th>
+          <th>Specialty</th>
+          <th>License Number</th>
+          <th>Phone</th>
+          <th>Level</th>
+          <th style={{ textAlign: 'right', paddingRight: '20px' }}>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {doctorList.map((doc) => (
+          <tr key={doc.id}>
+            <td style={{ paddingLeft: '20px', color: 'var(--text-muted)', fontSize: '0.9rem' }}>{doc.id.slice(0, 8)}...</td>
+            <td style={{ fontWeight: '500' }}>{doc.username}</td>
+            <td>{doc.specialty}</td>
+            <td>{doc.license_number}</td>
+            <td>{doc.phone}</td>
+            <td>
+              <span className={`badge ${getBadgeClass(doc.clearance_level)}`}>
+                {getClassificationName(doc.clearance_level)}
+              </span>
+            </td>
+            <td style={{ textAlign: 'right', paddingRight: '20px' }}>
+              <button className="btn btn-secondary" style={{ padding: '6px 12px', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }} onClick={() => handleViewDoctor(doc)}>
+                <Eye size={14} /> View Details
+              </button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+
   return (
     <div className="container animate-fade-in" style={{ padding: '40px 20px', maxWidth: '1200px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
         <div style={{ textAlign: 'left' }}>
           <h2>{viewType === 'doctor' ? '👨‍⚕️ Doctor Data' : '🧑 Patient Data'}</h2>
-          <p style={{ color: 'var(--text-muted)' }}>Authenticated access portal for internal medical records and assets.</p>
+          <p style={{ color: 'var(--text-muted)' }}>Authenticated access portal for internal records.</p>
         </div>
         <button className="btn btn-primary" onClick={() => navigate('/vault')} style={{ padding: '10px 20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Database size={18} /> + Add New Record
         </button>
       </div>
 
-      {/* Full-width Data List */}
       <div className="glass-panel" style={{ padding: '0', overflow: 'hidden' }}>
         <div style={{ padding: '20px', borderBottom: '1px solid var(--surface-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <Database style={{ color: 'var(--accent-primary)' }} />
-            <h2 style={{ margin: 0 }}>Accessible Assets</h2>
+            <h2 style={{ margin: 0 }}>{viewType === 'doctor' ? 'Doctors Directory' : 'Patients Directory'}</h2>
           </div>
           <p style={{ fontSize: '0.9rem', margin: 0 }}>
             {user ? (
@@ -174,131 +316,42 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
           </p>
         </div>
 
-        {/* Render Table based on viewType */}
         <div style={{ padding: '0' }}>
           {viewType === 'doctor' && (
-            <>
-              {doctorData.length === 0 ? (
-                <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                  No doctor data available.
-                </div>
-              ) : (
-                <table className="data-table" style={{ margin: 0, width: '100%', border: 'none' }}>
-                  <thead>
-                    <tr>
-                      <th style={{ paddingLeft: '20px' }}>ID</th>
-                      <th>Title</th>
-                      <th>Level</th>
-                      <th>Created At</th>
-                      <th style={{ textAlign: 'right', paddingRight: '20px' }}>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {doctorData.map((asset) => (
-                      <tr key={asset.id}>
-                        <td style={{ paddingLeft: '20px', color: 'var(--text-muted)' }}>{asset.id.slice(0, 8)}...</td>
-                        <td style={{ fontWeight: '500' }}>{asset.title}</td>
-                        <td>
-                          <span className={`badge ${getBadgeClass(asset.classificationLevel)}`}>
-                            {getClassificationName(asset.classificationLevel)}
-                          </span>
-                        </td>
-                        <td style={{ color: 'var(--text-muted)' }}>{new Date(asset.createdAt).toLocaleDateString()}</td>
-                        <td style={{ textAlign: 'right', paddingRight: '20px' }}>
-                          <button className="btn btn-secondary" style={{ padding: '6px 12px', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }} onClick={() => handleView(asset)}>
-                            <Eye size={14} /> View Details
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </>
+            doctorList.length === 0 ? (
+              <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No doctor data available.</div>
+            ) : renderDoctorTable()
           )}
 
           {viewType === 'patient' && (
-            <>
-              {patientData.length === 0 ? (
-                <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                  No patient data available.
-                </div>
-              ) : (
-                <table className="data-table" style={{ margin: 0, width: '100%', border: 'none' }}>
-                  <thead>
-                    <tr>
-                      <th style={{ paddingLeft: '20px' }}>ID</th>
-                      <th>Title</th>
-                      <th>Level</th>
-                      <th>Owner ID</th>
-                      <th>Created At</th>
-                      <th style={{ textAlign: 'right', paddingRight: '20px' }}>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {patientData.map((asset) => (
-                      <tr key={asset.id}>
-                        <td style={{ paddingLeft: '20px', color: 'var(--text-muted)' }}>{asset.id.slice(0, 8)}...</td>
-                        <td style={{ fontWeight: '500' }}>{asset.title}</td>
-                        <td>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span className={`badge ${getBadgeClass(asset.classificationLevel)}`}>
-                              {getClassificationName(asset.classificationLevel)}
-                            </span>
-                            {asset.ownerId === user?.id && asset.classificationLevel >= ClassificationLevels.CONFIDENTIAL && (
-                              <span style={{ fontSize: '0.75rem', color: 'var(--accent-warning)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                <UserIcon size={12} /> Own
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td style={{ color: 'var(--text-muted)' }}>{asset.ownerId || 'N/A'}</td>
-                        <td style={{ color: 'var(--text-muted)' }}>{new Date(asset.createdAt).toLocaleDateString()}</td>
-                        <td style={{ textAlign: 'right', paddingRight: '20px' }}>
-                          <button className="btn btn-secondary" style={{ padding: '6px 12px', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }} onClick={() => handleView(asset)}>
-                            <Eye size={14} /> View Details
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </>
+            patientList.length === 0 ? (
+              <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No patient data available.</div>
+            ) : renderPatientTable()
           )}
         </div>
       </div>
 
-      {/* Decryption/View Modal */}
-      {selectedAsset && (
+      {/* ---------------- Modal สำหรับ Doctor ---------------- */}
+      {selectedDoctor && (
         <div style={{
-          position: 'fixed',
-          top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.7)',
-          backdropFilter: 'blur(4px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000,
-          padding: '20px'
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.7)', backdropFilter: 'blur(4px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px'
         }}>
-          <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '600px', padding: '32px', position: 'relative' }}>
-            <button
-              onClick={() => setSelectedAsset(null)}
-              style={{ position: 'absolute', top: '16px', right: '16px', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.5rem', lineHeight: 1 }}
-            >
+          <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '500px', padding: '32px', position: 'relative' }}>
+            <button onClick={() => setSelectedDoctor(null)} style={{ position: 'absolute', top: '16px', right: '16px', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.5rem', lineHeight: 1 }}>
               &times;
             </button>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
-              {decryptedContent ? <Eye style={{ color: 'var(--accent-success)' }} size={24} /> : <EyeOff style={{ color: 'var(--text-muted)' }} size={24} />}
-              <h2 style={{ margin: 0 }}>Secure Data Viewer</h2>
+              {isUnlocked ? <UserIcon style={{ color: 'var(--accent-primary)' }} size={24} /> : <EyeOff style={{ color: 'var(--text-muted)' }} size={24} />}
+              <h2 style={{ margin: 0 }}>{isUnlocked ? 'Doctor Profile' : 'Secure Data Viewer'}</h2>
             </div>
 
-            <h3 style={{ marginBottom: '8px' }}>{selectedAsset.title}</h3>
             <div style={{ marginBottom: '24px' }}>
-              <span className={`badge ${getBadgeClass(selectedAsset.classificationLevel)}`}>
-                {getClassificationName(selectedAsset.classificationLevel)}
+              <h3 style={{ marginBottom: '8px', fontSize: '1.4rem' }}>{selectedDoctor.username}</h3>
+              <span className={`badge ${getBadgeClass(selectedDoctor.clearance_level)}`}>
+                {getClassificationName(selectedDoctor.clearance_level)}
               </span>
             </div>
 
@@ -308,44 +361,131 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
               </div>
             )}
 
-            {decryptedContent ? (
-              <div style={{ padding: '20px', background: 'rgba(0,0,0,0.3)', borderRadius: '8px', border: '1px solid var(--surface-border)', fontFamily: 'monospace', whiteSpace: 'pre-wrap', lineHeight: '1.5', maxHeight: '400px', overflowY: 'auto' }}>
-                {decryptedContent}
+            {isUnlocked ? (
+              <div style={{ background: 'rgba(0,0,0,0.2)', padding: '20px', borderRadius: '8px', border: '1px solid var(--surface-border)' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div>
+                    <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>System ID</strong>
+                    <div style={{ fontFamily: 'monospace' }}>{selectedDoctor.id}</div>
+                  </div>
+                  <div>
+                    <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Specialty</strong>
+                    <div>{selectedDoctor.specialty}</div>
+                  </div>
+                  <div>
+                    <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>License Number</strong>
+                    <div>{selectedDoctor.license_number}</div>
+                  </div>
+                  <div>
+                    <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Contact Phone</strong>
+                    <div>{selectedDoctor.phone}</div>
+                  </div>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleDecrypt} style={{ background: 'rgba(0,0,0,0.2)', padding: '24px', borderRadius: '8px', border: '1px solid var(--surface-border)' }}>
                 <p style={{ marginBottom: '20px', color: 'var(--text-muted)', fontSize: '0.95rem' }}>
-                  This content is encrypted. Please provide your master password to unlock it.
+                  This content is classified. Please verify your identity to unlock it.
                 </p>
 
-                {selectedAsset.classificationLevel >= ClassificationLevels.CONFIDENTIAL && !mfaVerified && (
+                {selectedDoctor.clearance_level >= ClassificationLevels.CONFIDENTIAL && !mfaVerified && (
                   <div className="form-group" style={{ background: 'rgba(239, 68, 68, 0.05)', padding: '16px', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)', marginBottom: '20px' }}>
                     <label className="form-label" style={{ color: 'var(--accent-danger)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1rem' }}>
                       <ShieldAlert size={16} /> Layer 1 MFA Verification
                     </label>
-                    <input
-                      type="text"
-                      className="form-input"
-                      placeholder="Enter 6-digit MFA Code (Hint: 123456)"
-                      value={mfaCode}
-                      onChange={(e) => setMfaCode(e.target.value)}
-                      style={{ fontSize: '1.1rem', letterSpacing: '2px', textAlign: 'center' }}
-                    />
+                    <input type="text" className="form-input" placeholder="Enter 6-digit MFA Code (Hint: 123456)" value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} style={{ fontSize: '1.1rem', letterSpacing: '2px', textAlign: 'center' }} />
                   </div>
                 )}
 
                 <div className="form-group">
-                  <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Key size={14} /> Master Password
-                  </label>
-                  <input
-                    type="password"
-                    className="form-input"
-                    placeholder="Enter password..."
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
+                  <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Key size={14} /> Master Password</label>
+                  <input type="password" className="form-input" placeholder="Enter password..." value={password} onChange={(e) => setPassword(e.target.value)} required />
+                </div>
+
+                <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '12px' }} disabled={isDecrypting}>
+                  {isDecrypting ? 'Decrypting...' : 'Unlock Data'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ---------------- Modal สำหรับ Patient ---------------- */}
+      {selectedPatient && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.7)', backdropFilter: 'blur(4px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px'
+        }}>
+          <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '600px', padding: '32px', position: 'relative' }}>
+            <button onClick={() => setSelectedPatient(null)} style={{ position: 'absolute', top: '16px', right: '16px', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.5rem', lineHeight: 1 }}>
+              &times;
+            </button>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
+              {isUnlocked ? <HeartPulse style={{ color: 'var(--accent-primary)' }} size={24} /> : <EyeOff style={{ color: 'var(--text-muted)' }} size={24} />}
+              <h2 style={{ margin: 0 }}>{isUnlocked ? 'Patient Profile' : 'Secure Data Viewer'}</h2>
+            </div>
+
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ marginBottom: '8px', fontSize: '1.4rem' }}>{selectedPatient.username}</h3>
+              <span className={`badge ${getBadgeClass(selectedPatient.clearance_level)}`}>
+                {getClassificationName(selectedPatient.clearance_level)}
+              </span>
+            </div>
+
+            {error && (
+              <div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid var(--accent-danger)', borderRadius: '8px', marginBottom: '20px', color: 'var(--accent-danger)' }}>
+                {error}
+              </div>
+            )}
+
+            {isUnlocked ? (
+              <div style={{ background: 'rgba(0,0,0,0.2)', padding: '20px', borderRadius: '8px', border: '1px solid var(--surface-border)' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
+                  <div>
+                    <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Date of Birth</strong>
+                    <div>{selectedPatient.date_of_birth}</div>
+                  </div>
+                  <div>
+                    <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Gender</strong>
+                    <div>{selectedPatient.gender}</div>
+                  </div>
+                  <div>
+                    <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Blood Type</strong>
+                    <div style={{ color: 'var(--accent-danger)', fontWeight: 'bold' }}>{selectedPatient.blood_type}</div>
+                  </div>
+                  <div>
+                    <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Emergency Contact</strong>
+                    <div>{selectedPatient.emergency_contact}</div>
+                  </div>
+                </div>
+                <div style={{ borderTop: '1px solid var(--surface-border)', paddingTop: '16px' }}>
+                  <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Medical History</strong>
+                  <div style={{ marginTop: '8px', lineHeight: '1.5', padding: '12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px' }}>
+                    {selectedPatient.medical_history || 'No recorded medical history.'}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleDecrypt} style={{ background: 'rgba(0,0,0,0.2)', padding: '24px', borderRadius: '8px', border: '1px solid var(--surface-border)' }}>
+                <p style={{ marginBottom: '20px', color: 'var(--text-muted)', fontSize: '0.95rem' }}>
+                  This content is classified. Please verify your identity to unlock it.
+                </p>
+
+                {selectedPatient.clearance_level >= ClassificationLevels.CONFIDENTIAL && !mfaVerified && (
+                  <div className="form-group" style={{ background: 'rgba(239, 68, 68, 0.05)', padding: '16px', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)', marginBottom: '20px' }}>
+                    <label className="form-label" style={{ color: 'var(--accent-danger)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1rem' }}>
+                      <ShieldAlert size={16} /> Layer 1 MFA Verification
+                    </label>
+                    <input type="text" className="form-input" placeholder="Enter 6-digit MFA Code (Hint: 123456)" value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} style={{ fontSize: '1.1rem', letterSpacing: '2px', textAlign: 'center' }} />
+                  </div>
+                )}
+
+                <div className="form-group">
+                  <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Key size={14} /> Master Password</label>
+                  <input type="password" className="form-input" placeholder="Enter password..." value={password} onChange={(e) => setPassword(e.target.value)} required />
                 </div>
 
                 <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '12px' }} disabled={isDecrypting}>
