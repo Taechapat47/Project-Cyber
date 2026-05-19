@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { store } from '../../lib/store';
 import { ShieldAlert, Loader2 } from 'lucide-react';
 
 interface RegisterProps {
@@ -85,6 +86,7 @@ export const Register: React.FC<RegisterProps> = ({ onSwitchToLogin, onClose }) 
     if (insertError) {
       setError(insertError.message);
     } else if (newUser) {
+      store.logAction(newUser.id, 'REGISTER', newUser.email);
       alert('Registration successful! Please log in with your new account.');
       onSwitchToLogin();
     }

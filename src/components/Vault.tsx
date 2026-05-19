@@ -10,7 +10,7 @@ interface VaultProps {
   onSuccess: () => void;
 }
 
-export const Vault: React.FC<VaultProps> = ({ onSuccess }) => {
+export const Vault: React.FC<VaultProps> = ({ user, onSuccess }) => {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [password, setPassword] = useState('');
@@ -63,6 +63,7 @@ export const Vault: React.FC<VaultProps> = ({ onSuccess }) => {
       };
 
       store.saveDataAsset(asset);
+      store.logAction(user.id, 'SAVE_DATA', asset.id);
       
       // Reset form
       setTitle('');
@@ -84,7 +85,7 @@ export const Vault: React.FC<VaultProps> = ({ onSuccess }) => {
       case 1: return 'badge-public';
       case 2: return 'badge-internal';
       case 3: return 'badge-confidential';
-      case 4: return 'badge-restricted';
+      case 4: return 'badge-top-secret';
       default: return '';
     }
   };

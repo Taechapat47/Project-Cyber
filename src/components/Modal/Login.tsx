@@ -38,9 +38,11 @@ export const Login: React.FC<LoginProps> = ({ onSwitchToRegister, onClose }) => 
     if (dbError) {
       setError(dbError.message);
       setPassword('');
+      store.logAction('GUEST', 'LOGIN_FAILED', email);
     } else if (!user) {
       setError('Invalid email or password.');
       setPassword('');
+      store.logAction('GUEST', 'LOGIN_FAILED', email);
     } else {
       // Save session locally
       store.login({
@@ -49,6 +51,7 @@ export const Login: React.FC<LoginProps> = ({ onSwitchToRegister, onClose }) => 
         password: user.password,
         clearanceLevel: user.clearance_level
       });
+      store.logAction(user.id, 'LOGIN', user.username);
       // Navigate to dashboard and refresh state
       window.location.href = '/';
     }

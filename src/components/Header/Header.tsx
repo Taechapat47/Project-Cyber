@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, LogOut, DatabaseBackup, LogIn, Search } from 'lucide-react';
+import { ShieldCheck, LogOut, DatabaseBackup, LogIn, Search, Newspaper, ShieldAlert, FileText } from 'lucide-react';
 import { getClassificationName } from '../../lib/security';
 import type { User } from '../../lib/security';
 
@@ -60,6 +60,9 @@ export const Header: React.FC<HeaderProps> = ({ user, onLogout, onLoginClick }) 
             {/* Second Tier: Navigation Bar */}
             <div className="hosp-nav-bar">
                 <Link to="/about" className="hosp-nav-link">About Hospital</Link>
+                <Link to="/news" className="hosp-nav-link">
+                    <Newspaper size={14} style={{ display: 'inline', marginRight: '4px' }} /> News
+                </Link>
                 <Link to="/consult" className="hosp-nav-link">Consult Doctor</Link>
                 <Link to="/book-appointment" className="hosp-nav-link">Book Appointment</Link>
                 <Link to="/contact" className="hosp-nav-link">Contact Us</Link>
@@ -71,6 +74,16 @@ export const Header: React.FC<HeaderProps> = ({ user, onLogout, onLoginClick }) 
                         <Link to="/patient-data" className="hosp-nav-link">
                             <DatabaseBackup size={14} style={{ display: 'inline', marginRight: '4px' }} /> Patient's Data
                         </Link>
+                        {user.clearanceLevel >= 4 && (
+                            <>
+                                <Link to="/top-secret" className="hosp-nav-link" style={{ color: 'var(--accent-danger)' }}>
+                                    <ShieldAlert size={14} style={{ display: 'inline', marginRight: '4px' }} /> Top Secret
+                                </Link>
+                                <Link to="/audit-log" className="hosp-nav-link">
+                                    <FileText size={14} style={{ display: 'inline', marginRight: '4px' }} /> Audit Log
+                                </Link>
+                            </>
+                        )}
                     </>
                 )}
             </div>
