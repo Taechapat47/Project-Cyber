@@ -68,9 +68,9 @@ export const Header: React.FC<HeaderProps> = ({ user, onLogout, onLoginClick }) 
                 <NavLink to="/contact" className={({ isActive }) => `hosp-nav-link${isActive ? ' hosp-nav-link--active' : ''}`}>Contact Us</NavLink>
                 {user && (
                     <>
-                        {user.clearanceLevel === 1 && (
+                        {(user.clearanceLevel === 1 || user.clearanceLevel >= 4) && (
                             <NavLink to="/my-appointments" className={({ isActive }) => `hosp-nav-link${isActive ? ' hosp-nav-link--active' : ''}`}>
-                                My Appointments
+                                {user.clearanceLevel >= 4 ? 'All Appointments' : 'My Appointments'}
                             </NavLink>
                         )}
                         <NavLink to="/doctor-data" className={({ isActive }) => `hosp-nav-link${isActive ? ' hosp-nav-link--active' : ''}`}>

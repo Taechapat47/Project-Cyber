@@ -169,8 +169,8 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
     setMfaVerified(false);
     setIsDecrypting(false);
 
-    // If clearance level is lower than Confidential, unlock immediately
-    if (level < ClassificationLevels.CONFIDENTIAL) {
+    // If clearance level is lower than Confidential, or user is Level 4 (TOP_SECRET), unlock immediately
+    if (level < ClassificationLevels.CONFIDENTIAL || (user && user.clearanceLevel >= ClassificationLevels.TOP_SECRET)) {
       setIsUnlocked(true);
     } else {
       setIsUnlocked(false);

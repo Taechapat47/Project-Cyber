@@ -8,7 +8,7 @@ interface MyAppointmentsProps {
 }
 
 export const MyAppointments: React.FC<MyAppointmentsProps> = ({ user }) => {
-  const [appointments, setAppointments] = useState<string[]>([]);
+  const [appointments, setAppointments] = useState<{id: string, text: string, username?: string}[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
@@ -20,17 +20,34 @@ export const MyAppointments: React.FC<MyAppointmentsProps> = ({ user }) => {
   const fetchAppointments = async () => {
     setIsLoading(true);
     try {
-      const { data, error: dbError } = await supabase
-        .from('patients')
-        .select('appointments')
-        .eq('id', user.id)
-        .maybeSingle();
+      let query = supabase.from('patients').select('id, appointments, users(username)');
+      
+      if (user.clearanceLevel === 1) {
+        query = query.eq('id', user.id);
+      } else if (user.clearanceLevel < 4) {
+        // Levels 2 and 3 shouldn't be here, but just in case
+        setAppointments([]);
+        return;
+      }
+
+      const { data, error: dbError } = await query;
 
       if (dbError) {
         setError(dbError.message);
-      } else if (data && data.appointments) {
-        // Split by newline and filter out empty strings
-        const appts = data.appointments.split('\n').filter((a: string) => a.trim() !== '');
+      } else if (data) {
+        const appts: {id: string, text: string, username?: string}[] = [];
+        data.forEach((p: any) => {
+          if (p.appointments) {
+            const lines = p.appointments.split('\n').filter((a: string) => a.trim() !== '');
+            lines.forEach((l: string) => {
+              appts.push({
+                id: p.id,
+                text: l,
+                username: p.users?.username
+              });
+            });
+          }
+        });
         setAppointments(appts);
       } else {
         setAppointments([]);
@@ -47,31 +64,36 @@ export const MyAppointments: React.FC<MyAppointmentsProps> = ({ user }) => {
     if (!window.confirm('Are you sure you want to cancel this appointment?')) return;
 
     setIsUpdating(true);
-    const updatedAppointments = appointments.filter((_, idx) => idx !== indexToCancel);
-    const newAppointmentText = updatedAppointments.join('\n');
+    const apptToCancel = appointments[indexToCancel];
+    
+    // Get all appointments for this patient from current state
+    const patientAppts = appointments.filter(a => a.id === apptToCancel.id);
+    const updatedPatientAppts = patientAppts.filter(a => a !== apptToCancel);
+    const newAppointmentText = updatedPatientAppts.map(a => a.text).join('\n');
 
     const { error: updateError } = await supabase
       .from('patients')
       .update({ appointments: newAppointmentText })
-      .eq('id', user.id);
+      .eq('id', apptToCancel.id);
 
     setIsUpdating(false);
 
     if (updateError) {
       alert('Failed to cancel appointment: ' + updateError.message);
     } else {
+      const updatedAppointments = appointments.filter((_, idx) => idx !== indexToCancel);
       setAppointments(updatedAppointments);
     }
   };
 
-  if (user.clearanceLevel !== 1) {
+  if (user.clearanceLevel !== 1 && user.clearanceLevel < 4) {
     return (
       <div className="container animate-fade-in" style={{ padding: '80px 20px', textAlign: 'center' }}>
         <div className="glass-panel" style={{ maxWidth: '500px', margin: '0 auto', padding: '60px 40px' }}>
           <AlertCircle size={64} color="var(--accent-warning)" style={{ margin: '0 auto 24px', display: 'block' }} />
-          <h2 style={{ color: 'var(--text-main)', marginBottom: '16px' }}>Not a Patient Account</h2>
+          <h2 style={{ color: 'var(--text-main)', marginBottom: '16px' }}>Restricted Access</h2>
           <p style={{ color: 'var(--text-muted)' }}>
-            This page is for patients to view their own appointments. Staff members should use the Patient Data portal.
+            This page is for patients to view their own appointments, or Level 4 Admins. Staff members should use the Patient Data portal.
           </p>
         </div>
       </div>
@@ -82,7 +104,7 @@ export const MyAppointments: React.FC<MyAppointmentsProps> = ({ user }) => {
     <div className="container animate-fade-in">
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '32px' }}>
         <Calendar size={32} color="var(--accent-primary)" />
-        <h2>My Appointments</h2>
+        <h2>{user.clearanceLevel >= 4 ? 'All Appointments' : 'My Appointments'}</h2>
       </div>
 
       <div className="glass-panel">
@@ -116,7 +138,12 @@ export const MyAppointments: React.FC<MyAppointmentsProps> = ({ user }) => {
                 backgroundColor: 'rgba(0,0,0,0.02)'
               }}>
                 <div style={{ flex: 1 }}>
-                  <p style={{ margin: 0, lineHeight: '1.5' }}>{appt}</p>
+                  {user.clearanceLevel >= 4 && (
+                    <strong style={{ display: 'block', color: 'var(--accent-primary)', marginBottom: '4px' }}>
+                      Patient: {appt.username || 'Unknown'} (ID: {appt.id.slice(0,8)})
+                    </strong>
+                  )}
+                  <p style={{ margin: 0, lineHeight: '1.5' }}>{appt.text}</p>
                 </div>
                 <button 
                   onClick={() => cancelAppointment(idx)}
