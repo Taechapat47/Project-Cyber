@@ -30,6 +30,8 @@ export const Login: React.FC<LoginProps> = ({ onSwitchToRegister, onClose, onLog
     setLoading(true);
 
     const hashedPassword = await hashPassword(password);
+    console.log('[Login] Attempting login for:', email);
+    console.log('[Login] Hashed password:', hashedPassword);
 
     // Query custom 'users' table
     const { data: user, error: dbError } = await supabase
@@ -41,11 +43,15 @@ export const Login: React.FC<LoginProps> = ({ onSwitchToRegister, onClose, onLog
 
     setLoading(false);
 
+    console.log('[Login] Supabase response →', { user, dbError });
+
     if (dbError) {
+      console.error('[Login] DB error:', dbError);
       setError(dbError.message);
       setPassword('');
       store.logAction('GUEST', 'LOGIN_FAILED', email);
     } else if (!user) {
+      console.warn('[Login] No matching user (email/password incorrect)');
       setError('Invalid email or password.');
       setPassword('');
       store.logAction('GUEST', 'LOGIN_FAILED', email);
@@ -56,6 +62,8 @@ export const Login: React.FC<LoginProps> = ({ onSwitchToRegister, onClose, onLog
         password: user.password,
         clearanceLevel: user.clearance_level
       };
+      console.log('[Login] ✅ Login success. user.id =', user.id, '| clearance_level =', user.clearance_level);
+      console.log('[Login] Session object saved to localStorage:', userObj);
       // Save session locally
       store.login(userObj);
       store.logAction(user.id, 'LOGIN', user.username);

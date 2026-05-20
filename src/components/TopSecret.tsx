@@ -154,15 +154,18 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
         .from('users')
         .select('master_password')
         .eq('id', user.id)
-        .single();
+        .maybeSingle();
 
       if (fetchError) {
         console.error("Supabase Error:", fetchError);
         throw new Error('ไม่สามารถยืนยันสิทธิ์กับฐานข้อมูลรักษาความปลอดภัยได้');
       }
 
-      // ตรวจสอบความถูกต้องของ Layer 2: Master Password
-      if (data && data.master_password === password) {
+      if (!data) {
+        setError('ไม่พบบัญชีผู้ใช้ในฐานข้อมูล');
+      } else if (!data.master_password) {
+        setError('บัญชี Director นี้ยังไม่ได้ตั้ง Master Password');
+      } else if (data.master_password === password) {
         setIsUnlocked(true);
         store.logAction(user.id, 'DECRYPT_TOP_SECRET', selectedItem?.id || '');
       } else {

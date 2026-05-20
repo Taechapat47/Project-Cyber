@@ -75,6 +75,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
   const [doctorRecords, setDoctorRecords] = useState<any[]>([]);
   const [isFetchingFiles, setIsFetchingFiles] = useState(false);
 
+
   // สร้างอาร์เรย์ปี พ.ศ. ให้เลือกเยอะๆ (จาก 2026 ย้อนไป 12 ปี)
   const yearOptions = Array.from({ length: 12 }, (_, i) => (2026 - i).toString());
 
@@ -135,6 +136,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
           setPatientList(formattedPatients);
         }
       } else if (viewType === 'doctor') {
+        console.log('[Records/Doctor] Fetching doctor row for user.id =', user.id);
         const { data, error } = await supabase
           .from('doctors')
           .select(`
@@ -146,45 +148,31 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
               username,
               clearance_level
             )
-          `);
+          `)
+          .eq('id', user.id);
+
+        console.log('[Records/Doctor] Supabase response →', { data, error });
 
         if (error) throw error;
 
         if (data) {
+          if (data.length === 0) {
+            console.warn('[Records/Doctor] ⚠️ No row in doctors table for user.id =', user.id,
+              '— either the doctor record was never inserted, or RLS is blocking the read.');
+          }
           const formattedDoctors: DoctorProfile[] = data.map((doc: any) => {
-            let docName = 'Unknown';
-            let docLevel = 1;
-
-            if (doc.users) {
-              const userObj = Array.isArray(doc.users) ? doc.users[0] : doc.users;
-              docName = userObj?.username || 'Unknown';
-              docLevel = userObj?.clearance_level || 1;
-            }
-
+            const userObj = Array.isArray(doc.users) ? doc.users[0] : doc.users;
             return {
               id: doc.id,
-              username: docName,
+              username: userObj?.username || user.username,
               specialty: doc.specialty,
               license_number: doc.license_number,
               phone: doc.phone,
-              clearance_level: docLevel as ClassificationLevel
+              clearance_level: (userObj?.clearance_level ?? user.clearanceLevel) as ClassificationLevel
             };
           });
 
-          if (user?.clearanceLevel >= ClassificationLevels.CONFIDENTIAL) {
-            const ownDoctor = formattedDoctors.find((doc) => doc.id === user.id);
-            if (!ownDoctor) {
-              formattedDoctors.unshift({
-                id: user.id,
-                username: user.username,
-                specialty: 'General Medicine',
-                license_number: 'N/A',
-                phone: 'N/A',
-                clearance_level: user.clearanceLevel as ClassificationLevel
-              });
-            }
-          }
-
+          console.log('[Records/Doctor] Mapped doctorList:', formattedDoctors);
           setDoctorList(formattedDoctors);
         }
       }
@@ -370,21 +358,32 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
 
     try {
       if (selectedDoctor) {
+        console.log('[Records/Decrypt] Fetching master_password for doctor.id =', selectedDoctor.id);
         const { data, error: fetchError } = await supabase
           .from('doctors')
           .select('master_password')
           .eq('id', selectedDoctor.id)
-          .single();
+          .maybeSingle();
+
+        console.log('[Records/Decrypt] Supabase response →', { data, fetchError });
 
         if (fetchError) {
-          console.error('Supabase Error:', fetchError);
+          console.error('[Records/Decrypt] Supabase Error:', fetchError);
           throw new Error('ไม่สามารถตรวจสอบข้อมูลรหัสผ่านได้');
         }
 
-        if (data && data.master_password === password) {
+        if (!data) {
+          console.warn('[Records/Decrypt] No doctor row found');
+          setError('ไม่พบข้อมูลแพทย์ในระบบ (Doctor record ไม่ได้ลงทะเบียนในตาราง doctors)');
+        } else if (!data.master_password) {
+          console.warn('[Records/Decrypt] Doctor row exists but master_password is NULL');
+          setError('แพทย์รายนี้ยังไม่ได้ตั้ง Master Password');
+        } else if (data.master_password === password) {
+          console.log('[Records/Decrypt] ✅ Master password matched. Unlocking.');
           setIsUnlocked(true);
           if (user) store.logAction(user.id, 'DECRYPT_RECORD', targetId);
         } else {
+          console.warn('[Records/Decrypt] ❌ Master password mismatch');
           setError('Master Password ไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง');
         }
 
@@ -747,54 +746,61 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                       </div>
                     </div>
 
-                    {/* กล่องแสดงผลไฟล์ที่ถูกกรอง */}
+                    {/* กล่องแสดงผลไฟล์ (MOCK DATA) */}
                     <div style={{ maxHeight: '320px', overflowY: 'auto', paddingRight: '4px' }}>
-                      {isFetchingFiles ? (
-                        <div style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
-                          <div className="animate-spin" style={{ width: '24px', height: '24px', border: '2px solid var(--text-muted)', borderTopColor: 'var(--accent-primary)', borderRadius: '50%', margin: '0 auto 12px' }}></div>
-                          Fetching records...
-                        </div>
-                      ) : doctorRecords.length === 0 ? (
-                        <div style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)', background: 'rgba(0,0,0,0.1)', borderRadius: '8px' }}>
-                          <FileText size={32} style={{ margin: '0 auto 12px', opacity: 0.2 }} />
-                          No records found for the selected period.
-                        </div>
-                      ) : (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                          {doctorRecords.map(file => {
-                            
-                            // ค้นหาชื่อคนไข้จากข้อมูลที่ Join มา
-                            let pName = 'Unknown Patient';
-                            if (file.patients?.users) {
-                              const userObj = Array.isArray(file.patients.users) ? file.patients.users[0] : file.patients.users;
-                              if (userObj?.username) pName = userObj.username;
-                            }
+                      {(() => {
+                        const mockRecords = [
+                          { id: 'mock-1', title: 'Initial Consultation', patient_name: 'Somchai Jaidee',     created_at: '2026-05-15T10:30:00Z', description: 'BP 120/80, HR 72. ผู้ป่วยมาด้วยอาการไข้ต่ำๆ ปวดศีรษะ 2 วัน แนะนำให้พักผ่อนและทานยาตามที่จ่าย' },
+                          { id: 'mock-2', title: 'Follow-up Visit',     patient_name: 'Malee Suksawat',      created_at: '2026-04-22T14:15:00Z', description: 'อาการดีขึ้นมาก ไม่มีไข้แล้ว ให้หยุดยาฆ่าเชื้อได้ นัด follow-up อีก 2 สัปดาห์' },
+                          { id: 'mock-3', title: 'Blood Test Result',   patient_name: 'Anan Kittirat',       created_at: '2026-03-10T09:00:00Z', description: 'CBC, FBS ผลปกติทุกค่า Cholesterol สูงเล็กน้อย แนะนำควบคุมอาหาร' },
+                          { id: 'mock-4', title: 'Annual Health Check', patient_name: 'Wanwisa Phromsri',    created_at: '2026-01-18T08:45:00Z', description: 'ตรวจสุขภาพประจำปี ผลโดยรวมอยู่ในเกณฑ์ดี น้ำหนัก 68 kg ความดัน 118/76' },
+                          { id: 'mock-5', title: 'X-Ray Review',        patient_name: 'Prasert Boonmee',     created_at: '2025-11-04T13:20:00Z', description: 'X-Ray ทรวงอกปกติ ไม่พบรอยโรค แนะนำตรวจซ้ำ 1 ปี' },
+                        ];
 
-                            return (
+                        // กรองตาม filterMonth/filterYear ที่มีอยู่แล้ว
+                        const filtered = mockRecords.filter(rec => {
+                          const date = new Date(rec.created_at);
+                          const m = (date.getMonth() + 1).toString();
+                          const y = date.getFullYear().toString();
+                          const matchMonth = filterMonth ? m === filterMonth : true;
+                          const matchYear = filterYear ? y === filterYear : true;
+                          return matchMonth && matchYear;
+                        });
+
+                        if (filtered.length === 0) {
+                          return (
+                            <div style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)', background: 'rgba(0,0,0,0.1)', borderRadius: '8px' }}>
+                              <FileText size={32} style={{ margin: '0 auto 12px', opacity: 0.2 }} />
+                              No records found for the selected period.
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                            {filtered.map(file => (
                               <div key={file.id} style={{ background: 'rgba(0,0,0,0.15)', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)', overflow: 'hidden' }}>
-                                
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px' }}>
                                   <div>
-                                    {/* ✅ ปรับ UI เป็นชื่อคนไข้ตัวใหญ่ และให้ชื่อไฟล์เดิมเป็นตัวเล็ก */}
-                                    <div style={{ fontWeight: '600', fontSize: '1rem', color: 'var(--text-main)' }}>Patient: {pName}</div>
+                                    <div style={{ fontWeight: '600', fontSize: '1rem', color: 'var(--text-main)' }}>Patient: {file.patient_name}</div>
                                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '12px' }}>
                                       <span><Calendar size={12} style={{ display: 'inline', marginRight: '4px' }}/> {new Date(file.created_at).toLocaleDateString('en-GB')}</span>
-                                      <span><FileText size={12} style={{ display: 'inline', marginRight: '4px' }}/> {file.title || 'Medical Update'}</span>
+                                      <span><FileText size={12} style={{ display: 'inline', marginRight: '4px' }}/> {file.title}</span>
                                     </div>
                                   </div>
-                                  <button 
-                                    className="btn btn-secondary" 
-                                    style={{ padding: '6px 16px', fontSize: '0.85rem', background: 'var(--surface-border)', color: 'var(--text-main)', border: 'none', display: 'flex', alignItems: 'center', gap: '6px' }} 
-                                    onClick={() => handleDownloadFile(file, pName)}
+                                  <button
+                                    className="btn btn-secondary"
+                                    style={{ padding: '6px 16px', fontSize: '0.85rem', background: 'var(--surface-border)', color: 'var(--text-main)', border: 'none', display: 'flex', alignItems: 'center', gap: '6px' }}
+                                    onClick={() => handleDownloadFile({ ...file, content: file.description }, file.patient_name)}
                                   >
                                     <Download size={14} /> Download
                                   </button>
                                 </div>
                               </div>
-                            );
-                          })}
-                        </div>
-                      )}
+                            ))}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
                 )}
@@ -886,6 +892,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                         {selectedPatient.appointments || 'No appointments scheduled.'}
                       </div>
                     </div>
+
                   </>
                 ) : (
                   <div style={{ borderTop: '1px solid var(--surface-border)', paddingTop: '16px' }}>
