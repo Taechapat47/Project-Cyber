@@ -1,1 +1,109 @@
-浩潰瑲笠甠敳瑓瑡ⱥ甠敳晅敦瑣素映潲⁭爧慥瑣㬧椊灭牯⁴⁻潒瑵獥‬潒瑵ⱥ甠敳慎楶慧整‬慎楶慧整‬獵䱥捯瑡潩⁮⁽牦浯✠敲捡⵴潲瑵牥搭浯㬧椊灭牯⁴⁻潌楧⁮⁽牦浯✠⼮潣灭湯湥獴䴯摯污䰯杯湩㬧椊灭牯⁴⁻敒楧瑳牥素映潲⁭⸧振浯潰敮瑮⽳潍慤⽬敒楧瑳牥㬧椊灭牯⁴⁻慄桳潢牡⁤⁽牦浯✠⼮潣灭湯湥獴倯条⽥慄桳潢牡❤਻浩潰瑲笠嘠畡瑬素映潲⁭⸧振浯潰敮瑮⽳慖汵❴਻浩潰瑲笠删捥牯獤素映潲⁭⸧振浯潰敮瑮⽳敒潣摲❳਻浩潰瑲笠䄠潢瑵素映潲⁭⸧振浯潰敮瑮⽳慐敧䄯潢瑵㬧椊灭牯⁴⁻潃瑮捡⁴⁽牦浯✠⼮潣灭湯湥獴倯条⽥潃瑮捡❴਻浩潰瑲笠䠠慥敤⁲⁽牦浯✠⼮潣灭湯湥獴䠯慥敤⽲效摡牥㬧椊灭牯⁴⁻潆瑯牥素映潲⁭⸧振浯潰敮瑮⽳潆瑯牥㬧椊灭牯⁴⁻潎䙴畯摮素映潲⁭⸧振浯潰敮瑮⽳潎䙴畯摮㬧椊灭牯⁴⁻祍灁潰湩浴湥獴素映潲⁭⸧振浯潰敮瑮⽳祍灁潰湩浴湥獴㬧椊灭牯⁴⁻潔印捥敲⁴⁽牦浯✠⼮潣灭湯湥獴启灯敓牣瑥㬧椊灭牯⁴⁻畁楤䱴杯楖睥牥素映潲⁭⸧振浯潰敮瑮⽳畁楤䱴杯楖睥牥㬧椊灭牯⁴⁻敎獷素映潲⁭⸧振浯潰敮瑮⽳敎獷㬧椊灭牯⁴⁻潃獮汵䑴捯潴⁲⁽牦浯✠⼮潣灭湯湥獴倯条⽥潃獮汵䑴捯潴❲਻浩潰瑲笠䈠潯䅫灰楯瑮敭瑮素映潲⁭⸧振浯潰敮瑮⽳慐敧䈯潯䅫灰楯瑮敭瑮㬧椊灭牯⁴祴数笠唠敳⁲⁽牦浯✠⼮楬⽢敳畣楲祴㬧椊灭牯⁴⁻瑳牯⁥⁽牦浯✠⼮楬⽢瑳牯❥਻浩潰瑲✠⼮湩敤⹸獣❳਻挊湯瑳删煥極敲畁桴㴠⠠⁻獵牥‬敳却潨䱷杯湩潍慤ⱬ挠楨摬敲⁮㩽笠甠敳㩲唠敳⁲⁼畮汬‬敳却潨䱷杯湩潍慤㩬⠠桳睯›潢汯慥⥮㴠‾潶摩‬档汩牤湥›敒捡⹴敒捡乴摯⁥⥽㴠‾੻†獵䕥晦捥⡴⤨㴠‾੻††晩⠠甡敳⥲笠 ††猠瑥桓睯潌楧䵮摯污琨畲⥥਻††੽†ⱽ嬠獵牥‬敳却潨䱷杯湩潍慤嵬㬩ਊ†敲畴湲甠敳⁲‿㸼捻楨摬敲絮⼼‾›丼癡杩瑡⁥潴∽∯⼠㬾紊਻昊湵瑣潩⁮灁⡰ ੻†潣獮⁴畛敳Ⱳ猠瑥獕牥⁝‽獵卥慴整唼敳⁲⁼畮汬⠾⤨㴠‾瑳牯⹥敧䍴牵敲瑮獕牥⤨㬩 挠湯瑳嬠桳睯潌楧䵮摯污‬敳却潨䱷杯湩潍慤嵬㴠甠敳瑓瑡⡥慦獬⥥਻†潣獮⁴獛潨剷来獩整䵲摯污‬敳却潨剷来獩整䵲摯污⁝‽獵卥慴整昨污敳㬩 挠湯瑳渠癡杩瑡⁥‽獵乥癡杩瑡⡥㬩 挠湯瑳氠捯瑡潩⁮‽獵䱥捯瑡潩⡮㬩ਊ†獵䕥晦捥⡴⤨㴠‾੻††潣獮⁴畣牲湥啴敳⁲‽瑳牯⹥敧䍴牵敲瑮獕牥⤨਻††晩⠠畣牲湥啴敳⥲笠 ††猠瑥獕牥挨牵敲瑮獕牥㬩 †素 素‬嵛㬩ਊ†獵䕥晦捥⡴⤨㴠‾੻††晩⠠氨捯瑡潩⹮瑳瑡⁥獡愠祮㼩献潨䱷杯湩 ੻†††敳却潨䱷杯湩潍慤⡬牴敵㬩 ††渠癡杩瑡⡥潬慣楴湯瀮瑡湨浡ⱥ笠爠灥慬散›牴敵‬瑳瑡㩥笠⁽⥽਻††੽†ⱽ嬠潬慣楴湯‬慮楶慧整⥝਻ 挠湯瑳栠湡汤䱥杯畯⁴‽⤨㴠‾੻††晩⠠獵牥 ੻†††瑳牯⹥潬䅧瑣潩⡮獵牥椮Ɽ✠佌佇呕Ⱗ✠⤧਻††੽††瑳牯⹥潬潧瑵⤨਻††敳啴敳⡲畮汬㬩 †渠癡杩瑡⡥⼧⤧਻†㭽ਊ†敲畴湲⠠ †㰠ਾ†††䠼慥敤⁲獵牥笽獵牥⁽湯潌潧瑵笽慨摮敬潌潧瑵⁽湯潌楧䍮楬正笽⤨㴠‾敳却潨䱷杯湩潍慤⡬牴敵紩⼠ਾ ††㰠慭湩猠祴敬笽⁻楷瑤㩨✠〱┰‧絽ਾ††††刼畯整㹳 ††††㰠潒瑵⁥慰桴∽∯攠敬敭瑮笽䐼獡扨慯摲⼠紾⼠ਾ†††††刼畯整瀠瑡㵨⼢扡畯≴攠敬敭瑮笽搼癩挠慬獳慎敭∽潣瑮楡敮≲㰾扁畯⁴㸯⼼楤㹶⁽㸯 ††††㰠潒瑵⁥慰桴∽振湯慴瑣•汥浥湥㵴㱻楤⁶汣獡乳浡㵥挢湯慴湩牥㸢䌼湯慴瑣⼠㰾搯癩紾⼠ਾ†††††刼畯整瀠瑡㵨⼢敮獷•汥浥湥㵴㱻敎獷⼠紾⼠ਾ†††††刼畯整瀠瑡㵨⼢潣獮汵≴攠敬敭瑮笽刼煥極敲畁桴甠敳㵲畻敳絲猠瑥桓睯潌楧䵮摯污笽敳却潨䱷杯湩潍慤絬㰾潃獮汵䑴捯潴⁲㸯⼼敒畱物䅥瑵㹨⁽㸯 ††††㰠潒瑵⁥慰桴∽戯潯⵫灡潰湩浴湥≴攠敬敭瑮笽刼煥極敲畁桴甠敳㵲畻敳絲猠瑥桓睯潌楧䵮摯污笽敳却潨䱷杯湩潍慤絬㰾潂歯灁潰湩浴湥⁴獵牥笽獵牥紡⼠㰾刯煥極敲畁桴紾⼠ਾ†††††刼畯整瀠瑡㵨⼢慶汵≴攠敬敭瑮笽刼煥極敲畁桴甠敳㵲畻敳絲猠瑥桓睯潌楧䵮摯污笽敳却潨䱷杯湩潍慤絬㰾楤⁶汣獡乳浡㵥挢湯慴湩牥㸢嘼畡瑬甠敳㵲畻敳ⅲ⁽湯畓捣獥㵳⡻ 㸽渠癡杩瑡⡥⼧慰楴湥⵴慤慴⤧⁽㸯⼼楤㹶⼼敒畱物䅥瑵㹨⁽㸯 ††††㰠潒瑵⁥慰桴∽搯捯潴⵲慤慴•汥浥湥㵴㱻敒畱物䅥瑵⁨獵牥笽獵牥⁽敳却潨䱷杯湩潍慤㵬獻瑥桓睯潌楧䵮摯污㹽搼癩挠慬獳慎敭∽潣瑮楡敮≲㰾敒潣摲⁳獵牥笽獵牥⁽楶睥祔数∽潤瑣牯•㸯⼼楤㹶⼼敒畱物䅥瑵㹨⁽㸯 ††††㰠潒瑵⁥慰桴∽瀯瑡敩瑮搭瑡≡攠敬敭瑮笽刼煥極敲畁桴甠敳㵲畻敳絲猠瑥桓睯潌楧䵮摯污笽敳却潨䱷杯湩潍慤絬㰾楤⁶汣獡乳浡㵥挢湯慴湩牥㸢刼捥牯獤甠敳㵲畻敳絲瘠敩呷灹㵥瀢瑡敩瑮•㸯⼼楤㹶⼼敒畱物䅥瑵㹨⁽㸯 ††††㰠潒瑵⁥慰桴∽琯灯猭捥敲≴攠敬敭瑮笽刼煥極敲畁桴甠敳㵲畻敳絲猠瑥桓睯潌楧䵮摯污笽敳却潨䱷杯湩潍慤絬㰾潔印捥敲⁴獵牥笽獵牥紡⼠㰾刯煥極敲畁桴紾⼠ਾ†††††刼畯整瀠瑡㵨⼢畡楤⵴潬≧攠敬敭瑮笽刼煥極敲畁桴甠敳㵲畻敳絲猠瑥桓睯潌楧䵮摯污笽敳却潨䱷杯湩潍慤絬㰾畁楤䱴杯楖睥牥甠敳㵲畻敳ⅲ⁽㸯⼼敒畱物䅥瑵㹨⁽㸯 ††††㰠潒瑵⁥慰桴∽洯⵹灡潰湩浴湥獴•汥浥湥㵴㱻敒畱物䅥瑵⁨獵牥笽獵牥⁽敳却潨䱷杯湩潍慤㵬獻瑥桓睯潌楧䵮摯污㹽䴼䅹灰楯瑮敭瑮⁳獵牥笽獵牥紡⼠㰾刯煥極敲畁桴紾⼠ਾ†††††刼畯整瀠瑡㵨⨢•汥浥湥㵴㱻潎䙴畯摮⼠紾⼠ਾ††††⼼潒瑵獥ਾ†††⼼慭湩ਾ ††㰠潆瑯牥⼠ਾ ††笠⨯䴠摯污⁳癯牥慬⁹⼪੽†††獻潨䱷杯湩潍慤⁬☦⠠ †††㰠楤⁶瑳汹㵥筻瀠獯瑩潩㩮✠楦數❤‬潴㩰〠‬敬瑦›ⰰ爠杩瑨›ⰰ戠瑯潴㩭〠‬䥺摮硥›〱〰素㹽 ††††㰠潌楧੮††††††湯睓瑩档潔敒楧瑳牥笽⤨㴠‾⁻敳却潨䱷杯湩潍慤⡬慦獬⥥※敳却潨剷来獩整䵲摯污琨畲⥥※絽 †††††漠䍮潬敳笽⤨㴠‾敳却潨䱷杯湩潍慤⡬慦獬⥥੽††††††湯潌楧卮捵散獳笽用 㸽笠猠瑥獕牥用㬩猠瑥桓睯潌楧䵮摯污昨污敳㬩渠癡杩瑡⡥⼧⤧※絽 ††††⼠ਾ††††⼼楤㹶 ††⤠੽†††獻潨剷来獩整䵲摯污☠…ਨ††††搼癩猠祴敬笽⁻潰楳楴湯›昧硩摥Ⱗ琠灯›ⰰ氠晥㩴〠‬楲桧㩴〠‬潢瑴浯›ⰰ稠湉敤㩸ㄠ〰‰絽ਾ†††††刼来獩整ੲ††††††湯睓瑩档潔潌楧㵮⡻ 㸽笠猠瑥桓睯敒楧瑳牥潍慤⡬慦獬⥥※敳却潨䱷杯湩潍慤⡬牴敵㬩素੽††††††湯汃獯㵥⡻ 㸽猠瑥桓睯敒楧瑳牥潍慤⡬慦獬⥥੽†††††㸯 †††㰠搯癩ਾ†††紩 †㰠㸯 ⤠਻੽攊灸牯⁴敤慦汵⁴灁㭰਍
+import { useState, useEffect } from 'react';
+import { Routes, Route, useNavigate, Navigate, useLocation } from 'react-router-dom';
+import { Login } from './components/Modal/Login';
+import { Register } from './components/Modal/Register';
+import { Dashboard } from './components/Page/Dashboard';
+import { Vault } from './components/Vault';
+import { Records } from './components/Records';
+import { About } from './components/Page/About';
+import { Contact } from './components/Page/Contact';
+import { Header } from './components/Header/Header';
+import { Footer } from './components/Footer';
+import { NotFound } from './components/NotFound';
+import { MyAppointments } from './components/MyAppointments';
+import { TopSecret } from './components/TopSecret';
+import { AuditLogViewer } from './components/AuditLogViewer';
+import { News } from './components/News';
+import { ConsultDoctor } from './components/Page/ConsultDoctor';
+import { BookAppointment } from './components/Page/BookAppointment';
+import type { User } from './lib/security';
+import { store } from './lib/store';
+import './index.css';
+
+const RequireAuth = ({ user, setShowLoginModal, children }: { user: User | null, setShowLoginModal: (show: boolean) => void, children: React.ReactNode }) => {
+  useEffect(() => {
+    if (!user) {
+      setShowLoginModal(true);
+    }
+  }, [user, setShowLoginModal]);
+
+  return user ? <>{children}</> : <Navigate to="/" />;
+};
+
+function App() {
+  const [user, setUser] = useState<User | null>(() => store.getCurrentUser());
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showRegisterModal, setShowRegisterModal] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const currentUser = store.getCurrentUser();
+    if (currentUser) {
+      setUser(currentUser);
+    }
+  }, []);
+
+  useEffect(() => {
+    if ((location.state as any)?.showLogin) {
+      setShowLoginModal(true);
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location, navigate]);
+
+  const handleLogout = () => {
+    if (user) {
+      store.logAction(user.id, 'LOGOUT', '');
+    }
+    store.logout();
+    setUser(null);
+    navigate('/');
+  };
+
+  return (
+    <>
+      <Header user={user} onLogout={handleLogout} onLoginClick={() => setShowLoginModal(true)} />
+
+      <main style={{ width: '100%' }}>
+        <Routes>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/about" element={<div className="container"><About /></div>} />
+          <Route path="/contact" element={<div className="container"><Contact /></div>} />
+          <Route path="/news" element={<News />} />
+          <Route path="/consult" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><ConsultDoctor /></RequireAuth>} />
+          <Route path="/book-appointment" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><BookAppointment user={user!} /></RequireAuth>} />
+          <Route path="/vault" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><div className="container"><Vault user={user!} onSuccess={() => navigate('/patient-data')} /></div></RequireAuth>} />
+          <Route path="/doctor-data" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><div className="container"><Records user={user} viewType="doctor" /></div></RequireAuth>} />
+          <Route path="/patient-data" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><div className="container"><Records user={user} viewType="patient" /></div></RequireAuth>} />
+          <Route path="/top-secret" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><TopSecret user={user!} /></RequireAuth>} />
+          <Route path="/audit-log" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><AuditLogViewer user={user!} /></RequireAuth>} />
+          <Route path="/my-appointments" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><MyAppointments user={user!} /></RequireAuth>} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+
+      <Footer />
+
+      {/* Modals overlay */}
+      {showLoginModal && (
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000 }}>
+          <Login
+            onSwitchToRegister={() => { setShowLoginModal(false); setShowRegisterModal(true); }}
+            onClose={() => setShowLoginModal(false)}
+            onLoginSuccess={(u) => { setUser(u); setShowLoginModal(false); navigate('/'); }}
+          />
+        </div>
+      )}
+      {showRegisterModal && (
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000 }}>
+          <Register
+            onSwitchToLogin={() => { setShowRegisterModal(false); setShowLoginModal(true); }}
+            onClose={() => setShowRegisterModal(false)}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
+export default App;
