@@ -3,16 +3,18 @@ import { ShieldAlert, Timer, Copy, Check } from 'lucide-react';
 import { generateTOTP, verifyTOTP, getTimeRemaining } from '../lib/totp';
 
 interface MfaAuthenticatorProps {
+  userId?: string;
   onVerified: () => void;
   onFailed: () => void;
 }
 
-export const MfaAuthenticator: React.FC<MfaAuthenticatorProps> = ({ onVerified, onFailed }) => {
+export const MfaAuthenticator: React.FC<MfaAuthenticatorProps> = ({ userId, onVerified, onFailed }) => {
   const [mfaCode, setMfaCode] = useState('');
   const [currentTOTP, setCurrentTOTP] = useState(generateTOTP());
   const [timeRemaining, setTimeRemaining] = useState(getTimeRemaining());
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const displayUserId = userId ? `Verifying user ${userId.slice(0, 6)}...` : 'Verifying user identity';
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -45,6 +47,7 @@ export const MfaAuthenticator: React.FC<MfaAuthenticatorProps> = ({ onVerified, 
       <label style={{ color: 'var(--accent-danger)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1rem', fontWeight: 600, marginBottom: '16px' }}>
         <ShieldAlert size={18} /> Multi-Factor Authentication (TOTP)
       </label>
+      <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '16px' }}>{displayUserId}</div>
 
       {/* Simulated Authenticator Display */}
       <div style={{

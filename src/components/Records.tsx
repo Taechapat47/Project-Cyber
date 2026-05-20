@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { ClassificationLevels, getClassificationName } from '../lib/security';
 import type { User, ClassificationLevel } from '../lib/security';
 import { Database, Eye, EyeOff, Key, User as UserIcon, HeartPulse } from 'lucide-react';
@@ -337,8 +338,8 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
 
         {isLoading ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '60px' }}>
-            <div className="animate-spin" style={{ 
-              width: '40px', height: '40px', borderRadius: '50%', border: '3px solid var(--surface-border)', borderTopColor: 'var(--accent-primary)', marginBottom: '16px' 
+            <div className="animate-spin" style={{
+              width: '40px', height: '40px', borderRadius: '50%', border: '3px solid var(--surface-border)', borderTopColor: 'var(--accent-primary)', marginBottom: '16px'
             }}></div>
             <p style={{ color: 'var(--text-muted)' }}>Loading records...</p>
           </div>
@@ -360,11 +361,11 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
       </div>
 
       {/* ---------------- Doctor Modal ---------------- */}
-      {selectedDoctor && (
+      {selectedDoctor && createPortal(
         <div style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
           backgroundColor: 'rgba(0, 0, 0, 0.7)', backdropFilter: 'blur(4px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px'
+          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100000, padding: '20px'
         }}>
           <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '500px', padding: '32px', position: 'relative' }}>
             <button onClick={() => setSelectedDoctor(null)} style={{ position: 'absolute', top: '16px', right: '16px', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.5rem', lineHeight: 1 }}>
@@ -427,6 +428,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                 {selectedDoctor.clearance_level >= ClassificationLevels.CONFIDENTIAL && !mfaVerified && (
                   <div style={{ marginBottom: '20px' }}>
                     <MfaAuthenticator
+                      userId={user?.id ?? ''}
                       onVerified={() => {
                         setMfaVerified(true);
                         setError('');
@@ -451,14 +453,14 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
             )}
           </div>
         </div>
-      )}
+      , document.body)}
 
       {/* ---------------- Patient Modal ---------------- */}
-      {selectedPatient && (
+      {selectedPatient && createPortal(
         <div style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
           backgroundColor: 'rgba(0, 0, 0, 0.7)', backdropFilter: 'blur(4px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px'
+          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100000, padding: '20px'
         }}>
           <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '600px', padding: '32px', position: 'relative' }}>
             <button onClick={() => setSelectedPatient(null)} style={{ position: 'absolute', top: '16px', right: '16px', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.5rem', lineHeight: 1 }}>
@@ -513,7 +515,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                         {selectedPatient.medical_history || 'No recorded medical history.'}
                       </div>
                     </div>
-                    
+
                     <div style={{ borderTop: '1px solid var(--surface-border)', paddingTop: '16px', marginTop: '16px' }}>
                       <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Appointments</strong>
                       <div style={{ marginTop: '8px', lineHeight: '1.5', padding: '12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', whiteSpace: 'pre-wrap' }}>
@@ -538,6 +540,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                 {selectedPatient.clearance_level >= ClassificationLevels.CONFIDENTIAL && !mfaVerified && (
                   <div style={{ marginBottom: '20px' }}>
                     <MfaAuthenticator
+                      userId={user?.id ?? ''}
                       onVerified={() => {
                         setMfaVerified(true);
                         setError('');
@@ -562,8 +565,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
             )}
           </div>
         </div>
-      )}
-
+      , document.body)}
     </div>
   );
 };
