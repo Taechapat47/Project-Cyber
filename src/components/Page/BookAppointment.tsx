@@ -58,7 +58,7 @@ export const BookAppointment: React.FC<BookAppointmentProps> = ({ user }) => {
     const patient = patients.find(p => p.id === targetPatientId);
     
     const existingAppointments = patient?.appointments || '';
-    const newAppointmentText = `${existingAppointments ? existingAppointments + '\n' : ''}• ${date} เวลา ${time} | ${department} | ${doctor ? doctor : 'แพทย์ที่ว่าง'} | อาการ: ${symptoms} | โทร: ${phone} | อีเมล: ${email}`;
+    const newAppointmentText = `${existingAppointments ? existingAppointments + '\n' : ''}• ${date} Time ${time} | ${department} | ${doctor ? doctor : 'Any Available Doctor'} | Symptoms: ${symptoms} | Phone: ${phone} | Email: ${email}`;
     
     const { error } = await supabase
       .from('patients')
