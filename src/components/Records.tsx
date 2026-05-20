@@ -171,6 +171,20 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
             };
           });
 
+          if (user?.clearanceLevel >= ClassificationLevels.CONFIDENTIAL) {
+            const ownDoctor = formattedDoctors.find((doc) => doc.id === user.id);
+            if (!ownDoctor) {
+              formattedDoctors.unshift({
+                id: user.id,
+                username: user.username,
+                specialty: 'General Medicine',
+                license_number: 'N/A',
+                phone: 'N/A',
+                clearance_level: user.clearanceLevel as ClassificationLevel
+              });
+            }
+          }
+
           setDoctorList(formattedDoctors);
         }
       }
@@ -358,12 +372,12 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
       if (selectedDoctor) {
         const { data, error: fetchError } = await supabase
           .from('doctors')
-          .select('master_password') 
+          .select('master_password')
           .eq('id', selectedDoctor.id)
           .single();
 
         if (fetchError) {
-          console.error("Supabase Error:", fetchError);
+          console.error('Supabase Error:', fetchError);
           throw new Error('ไม่สามารถตรวจสอบข้อมูลรหัสผ่านได้');
         }
 
