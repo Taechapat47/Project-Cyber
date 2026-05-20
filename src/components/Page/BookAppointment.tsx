@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { Calendar, Clock, User, FileText, CheckCircle } from 'lucide-react';
+import type { User as UserType } from '../../lib/security';
 
-export const BookAppointment: React.FC = () => {
+interface BookAppointmentProps {
+  user?: UserType | null;
+}
+
+export const BookAppointment: React.FC<BookAppointmentProps> = () => {
   const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {

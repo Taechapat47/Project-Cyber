@@ -1,21 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { ClassificationLevels, getClassificationName } from '../lib/security';
-import type { User } from '../lib/security';
+import type { User, ClassificationLevel } from '../lib/security';
 import { Database, Eye, EyeOff, ShieldAlert, Key, User as UserIcon, HeartPulse } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 
-// Interface สำหรับหมอ
 interface DoctorProfile {
   id: string;
   username: string;
   specialty: string;
   license_number: string;
   phone: string;
-  clearance_level: number;
+  clearance_level: ClassificationLevel;
 }
 
-// Interface สำหรับคนไข้
 interface PatientProfile {
   id: string;
   username: string;
@@ -24,7 +22,7 @@ interface PatientProfile {
   blood_type: string;
   medical_history: string;
   emergency_contact: string;
-  clearance_level: number;
+  clearance_level: ClassificationLevel;
 }
 
 interface RecordsProps {
@@ -39,7 +37,9 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
   const [selectedDoctor, setSelectedDoctor] = useState<DoctorProfile | null>(null);
   const [selectedPatient, setSelectedPatient] = useState<PatientProfile | null>(null);
 
-  // Security States
+  // เพิ่ม State เก็บประวัติ Log อาการจาก Teleconsult
+  const [patientLogs, setPatientLogs] = useState<any[]>([]);
+
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -57,18 +57,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
         if (viewType === 'patient') {
           const { data, error } = await supabase
             .from('patients')
-            .select(`
-              id,
-              date_of_birth,
-              gender,
-              blood_type,
-              medical_history,
-              emergency_contact,
-              users (
-                username,
-                clearance_level
-              )
-            `);
+            .select(`id, date_of_birth, gender, blood_type, medical_history, emergency_contact, users (username, clearance_level)`);
 
           if (error) throw error;
 
@@ -91,10 +80,11 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                 blood_type: pat.blood_type,
                 medical_history: pat.medical_history,
                 emergency_contact: pat.emergency_contact,
-                clearance_level: patLevel
+                clearance_level: (patLevel as ClassificationLevel)
               };
             });
 
+            // คนไข้เห็นเฉพาะชื่อตัวเอง
             if (user.clearanceLevel === 1) {
               formattedPatients = formattedPatients.filter(item => item.id === user.id);
             }
@@ -104,16 +94,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
         } else if (viewType === 'doctor') {
           const { data, error } = await supabase
             .from('doctors')
-            .select(`
-              id,
-              specialty,
-              license_number,
-              phone,
-              users (
-                username,
-                clearance_level
-              )
-            `);
+            .select(`id, specialty, license_number, phone, users (username, clearance_level)`);
 
           if (error) throw error;
 
@@ -134,7 +115,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                 specialty: doc.specialty,
                 license_number: doc.license_number,
                 phone: doc.phone,
-                clearance_level: docLevel
+                clearance_level: (docLevel as ClassificationLevel)
               };
             });
 
@@ -149,15 +130,34 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
     fetchSupabaseData();
   }, [user, viewType]);
 
-  // ฟังก์ชันจัดการความปลอดภัย
+  // เมื่อปลดล็อกสำเร็จ หรือมีการเปลี่ยนคนไข้ ให้ดึงข้อมูลอาการมาโชว์เสริมใน Modal
+  useEffect(() => {
+    const fetchPatientLogs = async () => {
+      if (!selectedPatient) {
+        setPatientLogs([]);
+        return;
+      }
+      const { data } = await supabase
+        .from('medical_records')
+        .select('*')
+        .eq('patient_id', selectedPatient.id)
+        .order('created_at', { ascending: false });
+
+      if (data) setPatientLogs(data);
+    };
+
+    if (selectedPatient && isUnlocked) {
+      fetchPatientLogs();
+    }
+  }, [selectedPatient, isUnlocked]);
+
+
   const resetSecurityState = (level: number) => {
     setPassword('');
     setError('');
     setMfaCode('');
     setMfaVerified(false);
     setIsDecrypting(false);
-
-    // ถ้าระดับความปลอดภัยต่ำกว่า Confidential ให้ปลดล็อกทันที
     if (level < ClassificationLevels.CONFIDENTIAL) {
       setIsUnlocked(true);
     } else {
@@ -181,7 +181,6 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
     e.preventDefault();
     const targetLevel = selectedDoctor ? selectedDoctor.clearance_level : selectedPatient ? selectedPatient.clearance_level : 0;
 
-    // ตรวจสอบ MFA สำหรับข้อมูลระดับ Confidential ขึ้นไป
     if (targetLevel >= ClassificationLevels.CONFIDENTIAL && !mfaVerified) {
       if (mfaCode === '123456') {
         setMfaVerified(true);
@@ -195,7 +194,6 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
     setIsDecrypting(true);
     setError('');
 
-    // หน่วงเวลาจำลองการถอดรหัส
     setTimeout(() => {
       setIsUnlocked(true);
       setIsDecrypting(false);
@@ -461,12 +459,33 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                     <div>{selectedPatient.emergency_contact}</div>
                   </div>
                 </div>
+
+                {/* อัปเดตส่วนโชว์ประวัติทางการแพทย์และรายการอาการ */}
                 <div style={{ borderTop: '1px solid var(--surface-border)', paddingTop: '16px' }}>
-                  <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Medical History</strong>
-                  <div style={{ marginTop: '8px', lineHeight: '1.5', padding: '12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px' }}>
+                  <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>General Medical History</strong>
+                  <div style={{ marginTop: '8px', lineHeight: '1.5', padding: '12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', marginBottom: '16px' }}>
                     {selectedPatient.medical_history || 'No recorded medical history.'}
                   </div>
+
+                  <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Symptom & Consultation Logs</strong>
+                  <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '200px', overflowY: 'auto' }}>
+                    {patientLogs.length > 0 ? patientLogs.map((log: any) => (
+                      <div key={log.id} style={{ background: 'rgba(0,0,0,0.2)', padding: '12px', borderRadius: '6px', borderLeft: '3px solid var(--accent-primary)' }}>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '6px' }}>
+                          {new Date(log.created_at).toLocaleString()} - <strong style={{ color: '#fff' }}>{log.title}</strong>
+                        </div>
+                        <div style={{ fontSize: '0.95rem', lineHeight: '1.4', whiteSpace: 'pre-wrap' }}>
+                          {log.description}
+                        </div>
+                      </div>
+                    )) : (
+                      <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)', padding: '12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', textAlign: 'center' }}>
+                        No recent symptom logs recorded.
+                      </div>
+                    )}
+                  </div>
                 </div>
+
               </div>
             ) : (
               <form onSubmit={handleDecrypt} style={{ background: 'rgba(0,0,0,0.2)', padding: '24px', borderRadius: '8px', border: '1px solid var(--surface-border)' }}>

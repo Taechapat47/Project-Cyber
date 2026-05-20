@@ -66,7 +66,7 @@ export const Login: React.FC<LoginProps> = ({ onSwitchToRegister, onClose }) => 
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '20px' }}>
           <ShieldAlert style={{ width: '48px', height: '48px', color: 'var(--accent-primary)' }} />
         </div>
-        <h2>Secure Data Vault</h2>
+        <h2>Login</h2>
         <p>Authenticate to access the system</p>
 
         {error && (

@@ -7,7 +7,7 @@ export const About: React.FC = () => {
 
       {/* Page Header */}
       <div style={{ textAlign: 'center', marginBottom: '16px' }}>
-        <h1 style={{ color: 'var(--text-main)', fontSize: '2.5rem', marginBottom: '16px' }}>About International Hospital</h1>
+        <h1 style={{ color: 'var(--text-main)', fontSize: '2.5rem', marginBottom: '16px' }}>About Pandemic Hospital</h1>
         <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem', maxWidth: '800px', margin: '0 auto' }}>
           Pioneering the future of healthcare through compassion, innovation, and uncompromising data security.
         </p>
@@ -23,7 +23,7 @@ export const About: React.FC = () => {
               <Building2 size={28} /> Our History
             </h2>
             <p style={{ color: 'var(--text-main)', fontSize: '1.05rem', lineHeight: '1.8' }}>
-              Founded in 1998, <strong>International Hospital</strong> began with a simple yet ambitious vision: to provide world-class medical care accessible to everyone. Starting as a modest 50-bed community clinic, we quickly grew into a leading regional healthcare provider, driven by our commitment to patient-centric care and medical excellence.
+              Founded in 1998, <strong>Pandemic Hospital</strong> began with a simple yet ambitious vision: to provide world-class medical care accessible to everyone. Starting as a modest 50-bed community clinic, we quickly grew into a leading regional healthcare provider, driven by our commitment to patient-centric care and medical excellence.
             </p>
           </div>
 
@@ -41,7 +41,7 @@ export const About: React.FC = () => {
               <HeartPulse size={28} /> Our Mission Today
             </h2>
             <p style={{ color: 'var(--text-main)', fontSize: '1.05rem', lineHeight: '1.8' }}>
-              Today, International Hospital operates over 500 beds with a team of 2,000+ dedicated healthcare professionals. From complex neurological surgeries to routine wellness checkups, our mission remains unchanged: to heal, to comfort, and to safeguard our patients' well-being both physically and digitally.
+              Today, Pandemic Hospital operates over 500 beds with a team of 2,000+ dedicated healthcare professionals. From complex neurological surgeries to routine wellness checkups, our mission remains unchanged: to heal, to comfort, and to safeguard our patients' well-being both physically and digitally.
             </p>
           </div>
         </div>
