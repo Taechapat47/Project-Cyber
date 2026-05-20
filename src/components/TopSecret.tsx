@@ -102,7 +102,6 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
   const [selectedItem, setSelectedItem] = useState<typeof TOP_SECRET_DATA[0] | null>(null);
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [password, setPassword] = useState('');
-  const [mfaCode, setMfaCode] = useState('');
   const [mfaVerified, setMfaVerified] = useState(false);
   const [error, setError] = useState('');
   const [isDecrypting, setIsDecrypting] = useState(false);
@@ -131,7 +130,6 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
     setSelectedItem(item);
     setIsUnlocked(false);
     setPassword('');
-    setMfaCode('');
     setMfaVerified(false);
     setError('');
     store.logAction(user.id, 'ATTEMPT_VIEW_TOP_SECRET', item.id);
@@ -236,9 +234,13 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
         <div style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
           backgroundColor: 'rgba(0, 0, 0, 0.7)', backdropFilter: 'blur(4px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px'
+          display: 'flex', alignItems: 'stretch', justifyContent: 'center', zIndex: 1000, 
+          padding: '80px 20px 20px 20px'
         }}>
-          <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '600px', padding: '32px', position: 'relative' }}>
+          <div className="glass-panel animate-fade-in" style={{ 
+            width: '100%', maxWidth: '600px', padding: '32px', position: 'relative',
+            overflowY: 'auto'
+          }}>
             <button onClick={() => setSelectedItem(null)} style={{ position: 'absolute', top: '16px', right: '16px', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.5rem', lineHeight: 1 }}>
               &times;
             </button>
@@ -304,4 +306,4 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
       )}
     </div>
   );
-};
+}

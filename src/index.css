@@ -93,6 +93,21 @@ body {
   border-bottom: 2px solid var(--hosp-red);
 }
 
+.hosp-nav-link--active {
+  color: var(--hosp-red) !important;
+  border-bottom: 2px solid var(--hosp-red) !important;
+  font-weight: 600;
+}
+
+.hosp-nav-link--danger {
+  color: var(--accent-danger);
+}
+
+.hosp-nav-link--danger.hosp-nav-link--active {
+  color: var(--accent-danger) !important;
+  border-bottom: 2px solid var(--accent-danger) !important;
+}
+
 /* Typography */
 h1, h2, h3, h4 {
   font-weight: 600;
@@ -223,6 +238,12 @@ p {
   gap: 24px;
 }
 
+@media (max-width: 768px) {
+  .grid-cols-2, .grid-cols-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Hero Section */
 .hero-banner {
   background-color: var(--hosp-red);
@@ -271,6 +292,12 @@ p {
   width: 100%;
 }
 
+@media (max-width: 768px) {
+  .action-cards-container {
+    grid-template-columns: 1fr;
+  }
+}
+
 .action-card {
   padding: 40px 24px;
   color: white;
@@ -312,6 +339,15 @@ p {
 
 .animate-fade-in {
   animation: fadeIn 0.4s ease forwards;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
 }
 
 /* Table */

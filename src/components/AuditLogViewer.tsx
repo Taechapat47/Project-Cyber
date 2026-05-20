@@ -29,15 +29,15 @@ export const AuditLogViewer: React.FC<AuditLogViewerProps> = ({ user }) => {
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [filterAction, setFilterAction] = useState<string>('ALL');
 
-  useEffect(() => {
-    loadLogs();
-  }, []);
-
   const loadLogs = () => {
     const allLogs = store.getAuditLogs();
     // Sort newest first
     setLogs(allLogs.sort((a, b) => b.timestamp - a.timestamp));
   };
+
+  useEffect(() => {
+    loadLogs();
+  }, []);
 
   // Check access
   if (user.clearanceLevel < ClassificationLevels.TOP_SECRET) {

@@ -1,11 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { ClassificationLevels, getClassificationName } from '../lib/security';
-import type { User } from '../lib/security';
+import type { User, ClassificationLevel } from '../lib/security';
 import { Database, Eye, EyeOff, Key, User as UserIcon, HeartPulse } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { store } from '../lib/store';
 import { MfaAuthenticator } from './MfaAuthenticator';
+
+const formatDate = (dateStr: string) => {
+  if (!dateStr) return '-';
+  const [y, m, d] = dateStr.split('-');
+  return `${d}/${m}/${y}`;
+};
 
 // Interface สำหรับหมอ
 interface DoctorProfile {
@@ -14,7 +20,7 @@ interface DoctorProfile {
   specialty: string;
   license_number: string;
   phone: string;
-  clearance_level: number;
+  clearance_level: ClassificationLevel;
 }
 
 // Interface สำหรับคนไข้
@@ -25,8 +31,9 @@ interface PatientProfile {
   gender: string;
   blood_type: string;
   medical_history: string;
+  appointments: string;
   emergency_contact: string;
-  clearance_level: number;
+  clearance_level: ClassificationLevel;
 }
 
 interface RecordsProps {
@@ -37,6 +44,7 @@ interface RecordsProps {
 export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
   const [doctorList, setDoctorList] = useState<DoctorProfile[]>([]);
   const [patientList, setPatientList] = useState<PatientProfile[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   const [selectedDoctor, setSelectedDoctor] = useState<DoctorProfile | null>(null);
   const [selectedPatient, setSelectedPatient] = useState<PatientProfile | null>(null);
@@ -46,7 +54,6 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isDecrypting, setIsDecrypting] = useState(false);
-  const [mfaCode, setMfaCode] = useState('');
   const [mfaVerified, setMfaVerified] = useState(false);
 
   const navigate = useNavigate();
@@ -65,6 +72,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
               gender,
               blood_type,
               medical_history,
+              appointments,
               emergency_contact,
               users (
                 username,
@@ -91,9 +99,10 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                 date_of_birth: pat.date_of_birth,
                 gender: pat.gender,
                 blood_type: pat.blood_type,
-                medical_history: pat.medical_history,
+                medical_history: pat.medical_history || '',
+                appointments: pat.appointments || '',
                 emergency_contact: pat.emergency_contact,
-                clearance_level: patLevel
+                clearance_level: patLevel as ClassificationLevel
               };
             });
 
@@ -136,7 +145,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                 specialty: doc.specialty,
                 license_number: doc.license_number,
                 phone: doc.phone,
-                clearance_level: docLevel
+                clearance_level: docLevel as ClassificationLevel
               };
             });
 
@@ -145,6 +154,8 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
         }
       } catch (err) {
         console.error('Error fetching records from Supabase:', err);
+      } finally {
+        setIsLoading(false);
       }
     };
 
@@ -155,7 +166,6 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
   const resetSecurityState = (level: number) => {
     setPassword('');
     setError('');
-    setMfaCode('');
     setMfaVerified(false);
     setIsDecrypting(false);
 
@@ -213,8 +223,11 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
   };
 
   // Field-level RBAC: Nurse (Level 2) = basic data only, Doctor (Level 3+) = full data
-  const isNurse = user?.clearanceLevel === ClassificationLevels.INTERNAL;
   const canSeeDeepData = (user?.clearanceLevel ?? 0) >= ClassificationLevels.CONFIDENTIAL;
+
+  const canSeePatientDeepData = (patId: string) => {
+    return canSeeDeepData || user?.id === patId;
+  };
 
   const renderPatientTable = () => (
     <table className="data-table" style={{ margin: 0, width: '100%', border: 'none' }}>
@@ -241,7 +254,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                 </span>
               )}
             </td>
-            <td>{pat.date_of_birth}</td>
+            <td>{formatDate(pat.date_of_birth)}</td>
             <td>{pat.gender}</td>
             <td><span style={{ color: 'var(--accent-danger)', fontWeight: 'bold' }}>{pat.blood_type}</span></td>
             {canSeeDeepData && <td>{pat.emergency_contact}</td>}
@@ -298,7 +311,9 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
         <div style={{ textAlign: 'left' }}>
           <h2>{viewType === 'doctor' ? '👨‍⚕️ Doctor Data' : '🧑 Patient Data'}</h2>
-          <p style={{ color: 'var(--text-muted)' }}>Authenticated access portal for internal records.</p>
+          <p style={{ color: 'var(--text-muted)' }}>
+            {viewType === 'doctor' ? 'View public information of hospital staff.' : 'Access patient records. Clearance level affects data visibility.'}
+          </p>
         </div>
         <button className="btn btn-primary" onClick={() => navigate('/vault')} style={{ padding: '10px 20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Database size={18} /> + Add New Record
@@ -320,19 +335,28 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
           </p>
         </div>
 
-        <div style={{ padding: '0' }}>
-          {viewType === 'doctor' && (
-            doctorList.length === 0 ? (
-              <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No doctor data available.</div>
-            ) : renderDoctorTable()
-          )}
+        {isLoading ? (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '60px' }}>
+            <div className="animate-spin" style={{ 
+              width: '40px', height: '40px', borderRadius: '50%', border: '3px solid var(--surface-border)', borderTopColor: 'var(--accent-primary)', marginBottom: '16px' 
+            }}></div>
+            <p style={{ color: 'var(--text-muted)' }}>Loading records...</p>
+          </div>
+        ) : (
+          <div style={{ padding: '0' }}>
+            {viewType === 'doctor' && (
+              doctorList.length === 0 ? (
+                <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No doctor data available.</div>
+              ) : renderDoctorTable()
+            )}
 
-          {viewType === 'patient' && (
-            patientList.length === 0 ? (
-              <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No patient data available.</div>
-            ) : renderPatientTable()
-          )}
-        </div>
+            {viewType === 'patient' && (
+              patientList.length === 0 ? (
+                <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No patient data available.</div>
+              ) : renderPatientTable()
+            )}
+          </div>
+        )}
       </div>
 
       {/* ---------------- Modal สำหรับ Doctor ---------------- */}
@@ -464,7 +488,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
                   <div>
                     <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Date of Birth</strong>
-                    <div>{selectedPatient.date_of_birth}</div>
+                    <div>{formatDate(selectedPatient.date_of_birth)}</div>
                   </div>
                   <div>
                     <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Gender</strong>
@@ -474,20 +498,29 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                     <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Blood Type</strong>
                     <div style={{ color: 'var(--accent-danger)', fontWeight: 'bold' }}>{selectedPatient.blood_type}</div>
                   </div>
-                  {canSeeDeepData && (
+                  {canSeePatientDeepData(selectedPatient.id) && (
                     <div>
                       <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Emergency Contact</strong>
                       <div>{selectedPatient.emergency_contact}</div>
                     </div>
                   )}
                 </div>
-                {canSeeDeepData ? (
-                  <div style={{ borderTop: '1px solid var(--surface-border)', paddingTop: '16px' }}>
-                    <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Medical History</strong>
-                    <div style={{ marginTop: '8px', lineHeight: '1.5', padding: '12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px' }}>
-                      {selectedPatient.medical_history || 'No recorded medical history.'}
+                {canSeePatientDeepData(selectedPatient.id) ? (
+                  <>
+                    <div style={{ borderTop: '1px solid var(--surface-border)', paddingTop: '16px' }}>
+                      <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Medical History</strong>
+                      <div style={{ marginTop: '8px', lineHeight: '1.5', padding: '12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px' }}>
+                        {selectedPatient.medical_history || 'No recorded medical history.'}
+                      </div>
                     </div>
-                  </div>
+                    
+                    <div style={{ borderTop: '1px solid var(--surface-border)', paddingTop: '16px', marginTop: '16px' }}>
+                      <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Appointments</strong>
+                      <div style={{ marginTop: '8px', lineHeight: '1.5', padding: '12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', whiteSpace: 'pre-wrap' }}>
+                        {selectedPatient.appointments || 'No appointments scheduled.'}
+                      </div>
+                    </div>
+                  </>
                 ) : (
                   <div style={{ borderTop: '1px solid var(--surface-border)', paddingTop: '16px' }}>
                     <div style={{ padding: '12px', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.3)', borderRadius: '8px', color: 'var(--accent-warning)', fontSize: '0.9rem' }}>

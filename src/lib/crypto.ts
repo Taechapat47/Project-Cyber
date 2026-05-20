@@ -44,7 +44,7 @@ const deriveKey = async (password: string, salt: Uint8Array): Promise<CryptoKey>
   return window.crypto.subtle.deriveKey(
     {
       name: 'PBKDF2',
-      salt: salt as any,
+      salt: salt,
       iterations: ITERATIONS,
       hash: DIGEST,
     },
@@ -109,6 +109,16 @@ export const decryptData = async (encryptedBase64: string, password: string): Pr
     
     return decodeStr(plaintextBuffer);
   } catch (error) {
-    throw new Error('Decryption failed. Incorrect password or corrupted data.');
+    throw new Error('Decryption failed. Incorrect password or corrupted data.', { cause: error });
   }
+};
+
+/**
+ * Hashes a password using SHA-256 and returns a hex string.
+ * Used for storing and comparing passwords securely instead of plaintext.
+ */
+export const hashPassword = async (password: string): Promise<string> => {
+  const hashBuffer = await window.crypto.subtle.digest('SHA-256', encodeStr(password));
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 };

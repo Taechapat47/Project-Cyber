@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { store } from '../../lib/store';
+import { hashPassword } from '../../lib/crypto';
 import { ShieldAlert, Loader2 } from 'lucide-react';
 
 interface LoginProps {
   onSwitchToRegister: () => void;
   onClose: () => void;
+  onLoginSuccess?: (user: any) => void;
 }
 
-export const Login: React.FC<LoginProps> = ({ onSwitchToRegister, onClose }) => {
+export const Login: React.FC<LoginProps> = ({ onSwitchToRegister, onClose, onLoginSuccess }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -25,12 +27,16 @@ export const Login: React.FC<LoginProps> = ({ onSwitchToRegister, onClose }) => 
 
     setLoading(true);
 
+    setLoading(true);
+
+    const hashedPassword = await hashPassword(password);
+
     // Query custom 'users' table
     const { data: user, error: dbError } = await supabase
       .from('users')
       .select('*')
       .eq('email', email)
-      .eq('password', password)
+      .eq('password', hashedPassword)
       .maybeSingle();
 
     setLoading(false);
@@ -44,16 +50,21 @@ export const Login: React.FC<LoginProps> = ({ onSwitchToRegister, onClose }) => 
       setPassword('');
       store.logAction('GUEST', 'LOGIN_FAILED', email);
     } else {
-      // Save session locally
-      store.login({
+      const userObj = {
         id: user.id,
         username: user.username,
         password: user.password,
         clearanceLevel: user.clearance_level
-      });
+      };
+      // Save session locally
+      store.login(userObj);
       store.logAction(user.id, 'LOGIN', user.username);
       // Navigate to dashboard and refresh state
-      window.location.href = '/';
+      if (onLoginSuccess) {
+        onLoginSuccess(userObj);
+      } else {
+        window.location.href = '/';
+      }
     }
   };
 
@@ -103,6 +114,16 @@ export const Login: React.FC<LoginProps> = ({ onSwitchToRegister, onClose }) => 
               required
               autoComplete="new-password"
             />
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '8px' }}>
+            <button 
+              type="button" 
+              onClick={() => alert('Password recovery link has been sent to your email (Mock flow).')}
+              style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: '0.85rem', cursor: 'pointer', textDecoration: 'underline' }}
+            >
+              Forgot Password?
+            </button>
           </div>
 
           <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '20px', display: 'flex', justifyContent: 'center', alignItems: 'center' }} disabled={loading}>
