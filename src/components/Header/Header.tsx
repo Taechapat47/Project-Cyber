@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { ShieldCheck, LogOut, DatabaseBackup, LogIn, Search, Newspaper, ShieldAlert, FileText } from 'lucide-react';
 import { getClassificationName } from '../../lib/security';
 import type { User } from '../../lib/security';
@@ -59,29 +59,34 @@ export const Header: React.FC<HeaderProps> = ({ user, onLogout, onLoginClick }) 
 
             {/* Second Tier: Navigation Bar */}
             <div className="hosp-nav-bar">
-                <Link to="/about" className="hosp-nav-link">About Hospital</Link>
-                <Link to="/news" className="hosp-nav-link">
+                <NavLink to="/about" className={({ isActive }) => `hosp-nav-link${isActive ? ' hosp-nav-link--active' : ''}`}>About Hospital</NavLink>
+                <NavLink to="/news" className={({ isActive }) => `hosp-nav-link${isActive ? ' hosp-nav-link--active' : ''}`}>
                     <Newspaper size={14} style={{ display: 'inline', marginRight: '4px' }} /> News
-                </Link>
-                <Link to="/consult" className="hosp-nav-link">Consult Doctor</Link>
-                <Link to="/book-appointment" className="hosp-nav-link">Book Appointment</Link>
-                <Link to="/contact" className="hosp-nav-link">Contact Us</Link>
+                </NavLink>
+                <NavLink to="/consult" className={({ isActive }) => `hosp-nav-link${isActive ? ' hosp-nav-link--active' : ''}`}>Consult Doctor</NavLink>
+                <NavLink to="/book-appointment" className={({ isActive }) => `hosp-nav-link${isActive ? ' hosp-nav-link--active' : ''}`}>Book Appointment</NavLink>
+                <NavLink to="/contact" className={({ isActive }) => `hosp-nav-link${isActive ? ' hosp-nav-link--active' : ''}`}>Contact Us</NavLink>
                 {user && (
                     <>
-                        <Link to="/doctor-data" className="hosp-nav-link">
+                        {user.clearanceLevel === 1 && (
+                            <NavLink to="/my-appointments" className={({ isActive }) => `hosp-nav-link${isActive ? ' hosp-nav-link--active' : ''}`}>
+                                My Appointments
+                            </NavLink>
+                        )}
+                        <NavLink to="/doctor-data" className={({ isActive }) => `hosp-nav-link${isActive ? ' hosp-nav-link--active' : ''}`}>
                             <DatabaseBackup size={14} style={{ display: 'inline', marginRight: '4px' }} /> Doctor's Data
-                        </Link>
-                        <Link to="/patient-data" className="hosp-nav-link">
+                        </NavLink>
+                        <NavLink to="/patient-data" className={({ isActive }) => `hosp-nav-link${isActive ? ' hosp-nav-link--active' : ''}`}>
                             <DatabaseBackup size={14} style={{ display: 'inline', marginRight: '4px' }} /> Patient's Data
-                        </Link>
+                        </NavLink>
                         {user.clearanceLevel >= 4 && (
                             <>
-                                <Link to="/top-secret" className="hosp-nav-link" style={{ color: 'var(--accent-danger)' }}>
+                                <NavLink to="/top-secret" className={({ isActive }) => `hosp-nav-link${isActive ? ' hosp-nav-link--active' : ''} hosp-nav-link--danger`}>
                                     <ShieldAlert size={14} style={{ display: 'inline', marginRight: '4px' }} /> Top Secret
-                                </Link>
-                                <Link to="/audit-log" className="hosp-nav-link">
+                                </NavLink>
+                                <NavLink to="/audit-log" className={({ isActive }) => `hosp-nav-link${isActive ? ' hosp-nav-link--active' : ''}`}>
                                     <FileText size={14} style={{ display: 'inline', marginRight: '4px' }} /> Audit Log
-                                </Link>
+                                </NavLink>
                             </>
                         )}
                     </>

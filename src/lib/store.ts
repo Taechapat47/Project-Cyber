@@ -59,7 +59,13 @@ export const store = {
   },
 
   login: (user: User) => {
-    localStorage.setItem(STORE_KEY_AUTH, JSON.stringify(user));
+    const sessionUser = { ...user };
+    delete sessionUser.password; // Strip password for security
+    
+    // Set expiry to 1 hour from now
+    const expiresAt = Date.now() + 60 * 60 * 1000;
+    
+    localStorage.setItem(STORE_KEY_AUTH, JSON.stringify({ user: sessionUser, expiresAt }));
   },
   
   logout: () => {
@@ -68,7 +74,19 @@ export const store = {
   
   getCurrentUser: (): User | null => {
     const auth = localStorage.getItem(STORE_KEY_AUTH);
-    return auth ? JSON.parse(auth) : null;
+    if (!auth) return null;
+    
+    try {
+      const session = JSON.parse(auth);
+      // Check if session has expiresAt and if it's expired
+      if (session.expiresAt && Date.now() > session.expiresAt) {
+        store.logout();
+        return null;
+      }
+      return session.user || session; // Fallback for old sessions without wrapper
+    } catch (e) {
+      return null;
+    }
   },
 
   // --- DATA ASSETS ---

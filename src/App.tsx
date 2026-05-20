@@ -8,22 +8,36 @@ import { Records } from './components/Records';
 import { About } from './components/Page/About';
 import { Contact } from './components/Page/Contact';
 import { Header } from './components/Header/Header';
+import { Footer } from './components/Footer';
+import { NotFound } from './components/NotFound';
+import { MyAppointments } from './components/MyAppointments';
+import { TopSecret } from './components/TopSecret';
+import { AuditLogViewer } from './components/AuditLogViewer';
+import { News } from './components/News';
+import { ConsultDoctor } from './components/Page/ConsultDoctor';
+import { BookAppointment } from './components/Page/BookAppointment';
 import type { User } from './lib/security';
 import { store } from './lib/store';
 import './index.css';
 
-import { ConsultDoctor } from './components/Page/ConsultDoctor';
-import { BookAppointment } from './components/Page/BookAppointment';
+const RequireAuth = ({ user, setShowLoginModal, children }: { user: User | null, setShowLoginModal: (show: boolean) => void, children: React.ReactNode }) => {
+  useEffect(() => {
+    if (!user) {
+      setShowLoginModal(true);
+    }
+  }, [user, setShowLoginModal]);
+
+  return user ? <>{children}</> : <Navigate to="/" />;
+};
 
 function App() {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(() => store.getCurrentUser());
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
   useEffect(() => {
-    // Get session from local store
     const currentUser = store.getCurrentUser();
     if (currentUser) {
       setUser(currentUser);
@@ -55,17 +69,20 @@ function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/about" element={<div className="container"><About /></div>} />
           <Route path="/contact" element={<div className="container"><Contact /></div>} />
-          <Route path="/consult" element={
-            user ? <ConsultDoctor user={user} /> : <Navigate to="/" state={{ showLogin: true }} replace />
-          } />
-          <Route path="/book-appointment" element={
-            user ? <BookAppointment user={user} /> : <Navigate to="/" state={{ showLogin: true }} replace />
-          } />
-          <Route path="/vault" element={user ? <div className="container"><Vault user={user} onSuccess={() => navigate('/patient-data')} /></div> : <Navigate to="/" state={{ showLogin: true }} replace />} />
-          <Route path="/doctor-data" element={user ? <div className="container"><Records user={user} viewType="doctor" /></div> : <Navigate to="/" state={{ showLogin: true }} replace />} />
-          <Route path="/patient-data" element={user ? <div className="container"><Records user={user} viewType="patient" /></div> : <Navigate to="/" state={{ showLogin: true }} replace />} />
+          <Route path="/news" element={<News />} />
+          <Route path="/consult" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><ConsultDoctor /></RequireAuth>} />
+          <Route path="/book-appointment" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><BookAppointment user={user!} /></RequireAuth>} />
+          <Route path="/vault" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><div className="container"><Vault user={user!} onSuccess={() => navigate('/patient-data')} /></div></RequireAuth>} />
+          <Route path="/doctor-data" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><div className="container"><Records user={user} viewType="doctor" /></div></RequireAuth>} />
+          <Route path="/patient-data" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><div className="container"><Records user={user} viewType="patient" /></div></RequireAuth>} />
+          <Route path="/top-secret" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><TopSecret user={user!} /></RequireAuth>} />
+          <Route path="/audit-log" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><AuditLogViewer user={user!} /></RequireAuth>} />
+          <Route path="/my-appointments" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><MyAppointments user={user!} /></RequireAuth>} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
+
+      <Footer />
 
       {/* Modals overlay */}
       {showLoginModal && (
@@ -73,6 +90,7 @@ function App() {
           <Login
             onSwitchToRegister={() => { setShowLoginModal(false); setShowRegisterModal(true); }}
             onClose={() => setShowLoginModal(false)}
+            onLoginSuccess={(u) => { setUser(u); setShowLoginModal(false); navigate('/'); }}
           />
         </div>
       )}

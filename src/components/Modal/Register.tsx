@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { store } from '../../lib/store';
+import { hashPassword } from '../../lib/crypto';
 import { ShieldAlert, Loader2 } from 'lucide-react';
 
 interface RegisterProps {
@@ -69,23 +70,38 @@ export const Register: React.FC<RegisterProps> = ({ onSwitchToLogin, onClose }) 
     // Combine first and last name for username
     const fullName = `${firstName.trim()} ${lastName.trim()}`;
 
+    const hashedPassword = await hashPassword(password);
+
     // 2. Insert new user into the custom 'users' table
     const { data: newUser, error: insertError } = await supabase
       .from('users')
       .insert({
         email: email,
         username: fullName,
-        password: password, // In a real app, never store plaintext passwords!
+        password: hashedPassword,
         clearance_level: assignedLevel
       })
       .select()
       .single();
 
-    setLoading(false);
-
     if (insertError) {
+      setLoading(false);
       setError(insertError.message);
-    } else if (newUser) {
+      return;
+    }
+
+    // 3. Insert into patients or doctors table
+    if (newUser) {
+      if (assignedLevel === 1) {
+        await supabase.from('patients').insert({ id: newUser.id });
+      } else {
+        await supabase.from('doctors').insert({ 
+          id: newUser.id,
+          specialty: 'General Practice' // default value
+        });
+      }
+
+      setLoading(false);
       store.logAction(newUser.id, 'REGISTER', newUser.email);
       alert('Registration successful! Please log in with your new account.');
       onSwitchToLogin();
