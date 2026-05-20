@@ -4,11 +4,9 @@ import { ClassificationLevels, getClassificationName } from '../lib/security';
 import { ShieldAlert, Lock, Key, DollarSign, TrendingUp, FileWarning, Eye, EyeOff } from 'lucide-react';
 import { store } from '../lib/store';
 import { MfaAuthenticator } from './MfaAuthenticator';
-
 interface TopSecretProps {
   user: User;
 }
-
 // Sample Top Secret financial/budget data
 const TOP_SECRET_DATA = [
   {
@@ -18,20 +16,17 @@ const TOP_SECRET_DATA = [
     summary: 'Total annual budget allocation and expenditure breakdown.',
     content: `CONFIDENTIAL — TOP SECRET
 Annual Budget Report — Fiscal Year 2026
-
-Total Budget Allocation: THB 850,000,000
-Operating Expenses: THB 520,000,000
-Medical Equipment Procurement: THB 180,000,000
-Staff Salaries & Benefits: THB 320,000,000
-Research & Development: THB 45,000,000
-IT Infrastructure & Cybersecurity: THB 28,000,000
-Emergency Reserve Fund: THB 15,000,000
-
-Net Revenue: THB 1,200,000,000
+Total Budget Allocation: ฿850,000,000
+Operating Expenses: ฿520,000,000
+Medical Equipment Procurement: ฿180,000,000
+Staff Salaries & Benefits: ฿320,000,000
+Research & Development: ฿45,000,000
+IT Infrastructure & Cybersecurity: ฿28,000,000
+Emergency Reserve Fund: ฿15,000,000
+Net Revenue: ฿1,200,000,000
 Net Profit Margin: 12.4%
-
 Notes: Budget review pending board approval for Q3 adjustments.`,
-    amount: 'THB 850M',
+    amount: '฿850M',
   },
   {
     id: 'ts-002',
@@ -40,18 +35,15 @@ Notes: Budget review pending board approval for Q3 adjustments.`,
     summary: 'Compensation packages for C-level executives.',
     content: `CONFIDENTIAL — TOP SECRET
 Executive Compensation Report
-
-Director of Hospital: THB 4,500,000/year + Benefits
-Chief Medical Officer: THB 3,800,000/year + Benefits
-Chief Financial Officer: THB 3,200,000/year + Benefits
-Head of Surgery: THB 3,500,000/year + Benefits
-Head of Cybersecurity: THB 2,800,000/year + Benefits
-
-Total Executive Compensation: THB 17,800,000/year
-Stock Options Pool: THB 5,000,000
-
+Director of Hospital: ฿4,500,000/year + Benefits
+Chief Medical Officer: ฿3,800,000/year + Benefits
+Chief Financial Officer: ฿3,200,000/year + Benefits
+Head of Surgery: ฿3,500,000/year + Benefits
+Head of Cybersecurity: ฿2,800,000/year + Benefits
+Total Executive Compensation: ฿17,800,000/year
+Stock Options Pool: ฿5,000,000
 Note: Includes housing allowance, vehicle, insurance, and annual bonus (15-25%).`,
-    amount: 'THB 17.8M',
+    amount: '฿17.8M',
   },
   {
     id: 'ts-003',
@@ -60,20 +52,17 @@ Note: Includes housing allowance, vehicle, insurance, and annual bonus (15-25%).
     summary: 'Distribution of government funding across departments.',
     content: `CONFIDENTIAL — TOP SECRET
 Government Grant Allocation — FY2026
-
-Total Grant Received: THB 320,000,000
-
+Total Grant Received: ฿320,000,000
 Department Allocation:
-- Emergency Medicine: THB 85,000,000 (26.6%)
-- Oncology Research: THB 65,000,000 (20.3%)
-- Pediatric Care: THB 48,000,000 (15.0%)
-- Mental Health Services: THB 35,000,000 (10.9%)
-- Public Health Outreach: THB 42,000,000 (13.1%)
-- Administrative: THB 25,000,000 (7.8%)
-- Contingency: THB 20,000,000 (6.3%)
-
+- Emergency Medicine: ฿85,000,000 (26.6%)
+- Oncology Research: ฿65,000,000 (20.3%)
+- Pediatric Care: ฿48,000,000 (15.0%)
+- Mental Health Services: ฿35,000,000 (10.9%)
+- Public Health Outreach: ฿42,000,000 (13.1%)
+- Administrative: ฿25,000,000 (7.8%)
+- Contingency: ฿20,000,000 (6.3%)
 Compliance: Audited by Ministry of Public Health. Next audit: December 2026.`,
-    amount: 'THB 320M',
+    amount: '฿320M',
   },
   {
     id: 'ts-004',
@@ -82,22 +71,18 @@ Compliance: Audited by Ministry of Public Health. Next audit: December 2026.`,
     summary: 'Root access credentials for critical hospital systems.',
     content: `CONFIDENTIAL — TOP SECRET
 Critical Infrastructure Access Report
-
 Primary Database Server: db-prod-main.pdm.internal
 Root Access Key: [ENCRYPTED — AES-256]
 Backup Server: db-backup-01.pdm.internal
 Disaster Recovery Site: dr-site.pdm.co.th
-
 Encryption Master Key Rotation Schedule:
 - Last Rotation: 2026-04-01
 - Next Rotation: 2026-07-01
 - Key Length: 4096-bit RSA
-
 IMPORTANT: This document must never be printed or shared outside Level 4 clearance personnel.`,
     amount: 'N/A',
   },
 ];
-
 export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
   const [selectedItem, setSelectedItem] = useState<typeof TOP_SECRET_DATA[0] | null>(null);
   const [isUnlocked, setIsUnlocked] = useState(false);
@@ -105,7 +90,6 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
   const [mfaVerified, setMfaVerified] = useState(false);
   const [error, setError] = useState('');
   const [isDecrypting, setIsDecrypting] = useState(false);
-
   // Check if user has Level 4 clearance
   if (user.clearanceLevel < ClassificationLevels.TOP_SECRET) {
     return (
@@ -125,7 +109,6 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
       </div>
     );
   }
-
   const handleView = (item: typeof TOP_SECRET_DATA[0]) => {
     setSelectedItem(item);
     setIsUnlocked(false);
@@ -134,24 +117,19 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
     setError('');
     store.logAction(user.id, 'ATTEMPT_VIEW_TOP_SECRET', item.id);
   };
-
   const handleDecrypt = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (!mfaVerified) {
       return; // MFA component handles verification
     }
-
     setIsDecrypting(true);
     setError('');
-
     setTimeout(() => {
       setIsUnlocked(true);
       setIsDecrypting(false);
       store.logAction(user.id, 'DECRYPTED_TOP_SECRET', selectedItem?.id || '');
     }, 800);
   };
-
   const getCategoryIcon = (category: string) => {
     switch (category) {
       case 'Budget': return <TrendingUp size={20} />;
@@ -160,7 +138,6 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
       default: return <FileWarning size={20} />;
     }
   };
-
   return (
     <div className="container animate-fade-in" style={{ padding: '40px 20px', maxWidth: '1200px' }}>
       {/* Header */}
@@ -177,7 +154,6 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
           TOP SECRET — Level 4
         </span>
       </div>
-
       {/* Warning Banner */}
       <div style={{
         background: 'rgba(239, 68, 68, 0.08)',
@@ -194,7 +170,6 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
           WARNING: All access to this section is monitored and logged. Unauthorized disclosure is a criminal offense.
         </span>
       </div>
-
       {/* Cards Grid */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '20px' }}>
         {TOP_SECRET_DATA.map((item) => (
@@ -228,25 +203,25 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
           </div>
         ))}
       </div>
-
       {/* Detail Modal */}
       {selectedItem && (
         <div style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
           backgroundColor: 'rgba(0, 0, 0, 0.7)', backdropFilter: 'blur(4px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px'
+          display: 'flex', alignItems: 'stretch', justifyContent: 'center', zIndex: 1000, 
+          padding: '80px 20px 20px 20px'
         }}>
-          <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '600px', padding: '32px', position: 'relative' }}>
+          <div className="glass-panel animate-fade-in" style={{ 
+            width: '100%', maxWidth: '600px', padding: '32px', position: 'relative',
+            overflowY: 'auto'
+          }}>
             <button onClick={() => setSelectedItem(null)} style={{ position: 'absolute', top: '16px', right: '16px', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.5rem', lineHeight: 1 }}>
               &times;
             </button>
-
-            {/* Inner content remains unchanged... */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
               {isUnlocked ? <Eye style={{ color: 'var(--accent-danger)' }} size={24} /> : <EyeOff style={{ color: 'var(--text-muted)' }} size={24} />}
               <h2 style={{ margin: 0 }}>{isUnlocked ? 'Decrypted Document' : 'Secure Viewer'}</h2>
             </div>
-
             <div style={{ marginBottom: '20px' }}>
               <h3 style={{ marginBottom: '8px', fontSize: '1.2rem' }}>{selectedItem.title}</h3>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -254,13 +229,11 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
                 <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{selectedItem.category}</span>
               </div>
             </div>
-
             {error && (
               <div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid var(--accent-danger)', borderRadius: '8px', marginBottom: '20px', color: 'var(--accent-danger)' }}>
                 {error}
               </div>
             )}
-
             {isUnlocked ? (
               <div style={{ background: 'rgba(0,0,0,0.03)', padding: '20px', borderRadius: '8px', border: '1px solid var(--surface-border)' }}>
                 <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'monospace', fontSize: '0.9rem', lineHeight: '1.6', margin: 0, color: 'var(--text-main)' }}>
@@ -272,7 +245,6 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
                 <p style={{ marginBottom: '20px', color: 'var(--text-muted)', fontSize: '0.95rem' }}>
                   This document is <strong>Top Secret</strong>. Dual verification required.
                 </p>
-
                 {!mfaVerified && (
                   <div style={{ marginBottom: '20px' }}>
                     <MfaAuthenticator
@@ -287,12 +259,10 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
                     />
                   </div>
                 )}
-
                 <div className="form-group">
                   <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Key size={14} /> Layer 2: Master Password</label>
                   <input type="password" className="form-input" placeholder="Enter decryption password..." value={password} onChange={(e) => setPassword(e.target.value)} required />
                 </div>
-
                 <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '12px', backgroundColor: 'var(--accent-danger)', borderColor: 'var(--accent-danger)' }} disabled={isDecrypting}>
                   {isDecrypting ? 'Decrypting...' : 'Decrypt & View'}
                 </button>
@@ -303,4 +273,4 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
       )}
     </div>
   );
-};
+}
