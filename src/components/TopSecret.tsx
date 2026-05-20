@@ -19,19 +19,19 @@ const TOP_SECRET_DATA = [
     content: `CONFIDENTIAL — TOP SECRET
 Annual Budget Report — Fiscal Year 2026
 
-Total Budget Allocation: ฿850,000,000
-Operating Expenses: ฿520,000,000
-Medical Equipment Procurement: ฿180,000,000
-Staff Salaries & Benefits: ฿320,000,000
-Research & Development: ฿45,000,000
-IT Infrastructure & Cybersecurity: ฿28,000,000
-Emergency Reserve Fund: ฿15,000,000
+Total Budget Allocation: THB 850,000,000
+Operating Expenses: THB 520,000,000
+Medical Equipment Procurement: THB 180,000,000
+Staff Salaries & Benefits: THB 320,000,000
+Research & Development: THB 45,000,000
+IT Infrastructure & Cybersecurity: THB 28,000,000
+Emergency Reserve Fund: THB 15,000,000
 
-Net Revenue: ฿1,200,000,000
+Net Revenue: THB 1,200,000,000
 Net Profit Margin: 12.4%
 
 Notes: Budget review pending board approval for Q3 adjustments.`,
-    amount: '฿850M',
+    amount: 'THB 850M',
   },
   {
     id: 'ts-002',
@@ -41,17 +41,17 @@ Notes: Budget review pending board approval for Q3 adjustments.`,
     content: `CONFIDENTIAL — TOP SECRET
 Executive Compensation Report
 
-Director of Hospital: ฿4,500,000/year + Benefits
-Chief Medical Officer: ฿3,800,000/year + Benefits
-Chief Financial Officer: ฿3,200,000/year + Benefits
-Head of Surgery: ฿3,500,000/year + Benefits
-Head of Cybersecurity: ฿2,800,000/year + Benefits
+Director of Hospital: THB 4,500,000/year + Benefits
+Chief Medical Officer: THB 3,800,000/year + Benefits
+Chief Financial Officer: THB 3,200,000/year + Benefits
+Head of Surgery: THB 3,500,000/year + Benefits
+Head of Cybersecurity: THB 2,800,000/year + Benefits
 
-Total Executive Compensation: ฿17,800,000/year
-Stock Options Pool: ฿5,000,000
+Total Executive Compensation: THB 17,800,000/year
+Stock Options Pool: THB 5,000,000
 
 Note: Includes housing allowance, vehicle, insurance, and annual bonus (15-25%).`,
-    amount: '฿17.8M',
+    amount: 'THB 17.8M',
   },
   {
     id: 'ts-003',
@@ -61,19 +61,19 @@ Note: Includes housing allowance, vehicle, insurance, and annual bonus (15-25%).
     content: `CONFIDENTIAL — TOP SECRET
 Government Grant Allocation — FY2026
 
-Total Grant Received: ฿320,000,000
+Total Grant Received: THB 320,000,000
 
 Department Allocation:
-- Emergency Medicine: ฿85,000,000 (26.6%)
-- Oncology Research: ฿65,000,000 (20.3%)
-- Pediatric Care: ฿48,000,000 (15.0%)
-- Mental Health Services: ฿35,000,000 (10.9%)
-- Public Health Outreach: ฿42,000,000 (13.1%)
-- Administrative: ฿25,000,000 (7.8%)
-- Contingency: ฿20,000,000 (6.3%)
+- Emergency Medicine: THB 85,000,000 (26.6%)
+- Oncology Research: THB 65,000,000 (20.3%)
+- Pediatric Care: THB 48,000,000 (15.0%)
+- Mental Health Services: THB 35,000,000 (10.9%)
+- Public Health Outreach: THB 42,000,000 (13.1%)
+- Administrative: THB 25,000,000 (7.8%)
+- Contingency: THB 20,000,000 (6.3%)
 
 Compliance: Audited by Ministry of Public Health. Next audit: December 2026.`,
-    amount: '฿320M',
+    amount: 'THB 320M',
   },
   {
     id: 'ts-004',
@@ -234,17 +234,14 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
         <div style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
           backgroundColor: 'rgba(0, 0, 0, 0.7)', backdropFilter: 'blur(4px)',
-          display: 'flex', alignItems: 'stretch', justifyContent: 'center', zIndex: 1000, 
-          padding: '80px 20px 20px 20px'
+          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px'
         }}>
-          <div className="glass-panel animate-fade-in" style={{ 
-            width: '100%', maxWidth: '600px', padding: '32px', position: 'relative',
-            overflowY: 'auto'
-          }}>
+          <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '600px', padding: '32px', position: 'relative' }}>
             <button onClick={() => setSelectedItem(null)} style={{ position: 'absolute', top: '16px', right: '16px', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.5rem', lineHeight: 1 }}>
               &times;
             </button>
 
+            {/* Inner content remains unchanged... */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
               {isUnlocked ? <Eye style={{ color: 'var(--accent-danger)' }} size={24} /> : <EyeOff style={{ color: 'var(--text-muted)' }} size={24} />}
               <h2 style={{ margin: 0 }}>{isUnlocked ? 'Decrypted Document' : 'Secure Viewer'}</h2>
@@ -306,4 +303,4 @@ export const TopSecret: React.FC<TopSecretProps> = ({ user }) => {
       )}
     </div>
   );
-}
+};

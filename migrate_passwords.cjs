@@ -1,10 +1,15 @@
 const { createClient } = require('@supabase/supabase-js');
 const crypto = require('crypto');
 
-const supabase = createClient(
-  'https://cznbepoxkipfrcgfvtku.supabase.co',
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN6bmJlcG94a2lwZnJjZ2Z2dGt1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg5OTIyODAsImV4cCI6MjA5NDU2ODI4MH0.jhxkkw_9X6wD1-bENBkMIYBu80qWZaS37QSl_Dm-QZ0'
-);
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_KEY;
+
+if (!supabaseUrl || !supabaseServiceKey) {
+  console.error('Missing required environment variables: SUPABASE_URL and SUPABASE_SERVICE_KEY');
+  process.exit(1);
+}
+
+const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
 async function migrate() {
   console.log('Fetching users...');

@@ -70,7 +70,7 @@ function App() {
           <Route path="/about" element={<div className="container"><About /></div>} />
           <Route path="/contact" element={<div className="container"><Contact /></div>} />
           <Route path="/news" element={<News />} />
-          <Route path="/consult" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><ConsultDoctor /></RequireAuth>} />
+          <Route path="/consult" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><ConsultDoctor user={user} /></RequireAuth>} />
           <Route path="/book-appointment" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><BookAppointment user={user!} /></RequireAuth>} />
           <Route path="/vault" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><div className="container"><Vault user={user!} onSuccess={() => navigate('/patient-data')} /></div></RequireAuth>} />
           <Route path="/doctor-data" element={<RequireAuth user={user} setShowLoginModal={setShowLoginModal}><div className="container"><Records user={user} viewType="doctor" /></div></RequireAuth>} />

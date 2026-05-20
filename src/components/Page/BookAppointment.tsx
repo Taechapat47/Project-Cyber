@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Calendar, Clock, User as UserIcon, FileText, CheckCircle, ShieldAlert } from 'lucide-react';
 import type { User } from '../../lib/security';
-import { ClassificationLevels, getClassificationName } from '../../lib/security';
+import { ClassificationLevels } from '../../lib/security';
 import { supabase } from '../../lib/supabase';
 
 interface BookAppointmentProps {
@@ -58,7 +58,7 @@ export const BookAppointment: React.FC<BookAppointmentProps> = ({ user }) => {
     const patient = patients.find(p => p.id === targetPatientId);
     
     const existingAppointments = patient?.appointments || '';
-    const newAppointmentText = \\• \ ???? \ | \ | \ | ?????: \ | ???: \ | ?????: \\;
+    const newAppointmentText = `${existingAppointments}${existingAppointments ? '\n' : ''}Department: ${department}, Doctor: ${doctor || 'Any'}, Date: ${date}, Time: ${time}, Patient ID: ${targetPatientId}, Symptoms: ${symptoms}, Phone: ${phone}, Email: ${email}`;
     
     const { error } = await supabase
       .from('patients')

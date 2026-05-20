@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import type { User } from '../lib/security';
 import { supabase } from '../lib/supabase';
-import { Calendar, Trash2, Loader2, AlertCircle } from 'lucide-react';
+import { Calendar, Trash2, AlertCircle } from 'lucide-react';
 
 interface MyAppointmentsProps {
   user: User;

@@ -13,7 +13,7 @@ const formatDate = (dateStr: string) => {
   return `${d}/${m}/${y}`;
 };
 
-// Interface สำหรับหมอ
+// Interface for doctors
 interface DoctorProfile {
   id: string;
   username: string;
@@ -23,7 +23,7 @@ interface DoctorProfile {
   clearance_level: ClassificationLevel;
 }
 
-// Interface สำหรับคนไข้
+// Interface for patients
 interface PatientProfile {
   id: string;
   username: string;
@@ -162,14 +162,14 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
     fetchSupabaseData();
   }, [user, viewType]);
 
-  // ฟังก์ชันจัดการความปลอดภัย
+  // Security handling functions
   const resetSecurityState = (level: number) => {
     setPassword('');
     setError('');
     setMfaVerified(false);
     setIsDecrypting(false);
 
-    // ถ้าระดับความปลอดภัยต่ำกว่า Confidential ให้ปลดล็อกทันที
+    // If clearance is below Confidential, unlock immediately
     if (level < ClassificationLevels.CONFIDENTIAL) {
       setIsUnlocked(true);
     } else {
@@ -204,7 +204,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
     setIsDecrypting(true);
     setError('');
 
-    // หน่วงเวลาจำลองการถอดรหัส
+    // Simulated decryption delay
     setTimeout(() => {
       setIsUnlocked(true);
       setIsDecrypting(false);
@@ -359,7 +359,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
         )}
       </div>
 
-      {/* ---------------- Modal สำหรับ Doctor ---------------- */}
+      {/* ---------------- Doctor Modal ---------------- */}
       {selectedDoctor && (
         <div style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
@@ -453,7 +453,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
         </div>
       )}
 
-      {/* ---------------- Modal สำหรับ Patient ---------------- */}
+      {/* ---------------- Patient Modal ---------------- */}
       {selectedPatient && (
         <div style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,

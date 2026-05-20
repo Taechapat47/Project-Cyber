@@ -11,30 +11,30 @@ export const ConsultDoctor: React.FC<ConsultProps> = ({ user }) => {
   const [videoEnabled, setVideoEnabled] = useState(true);
   const [micEnabled, setMicEnabled] = useState(true);
 
-  // เช็คว่าผู้ใช้งานปัจจุบันเป็นหมอ (Level 3 ขึ้นไป) หรือไม่
+  // Check whether the current user is a doctor (Level 3 or higher)
   const isDoctor = user ? user.clearanceLevel >= 3 : false;
 
   const [messages, setMessages] = useState<{ sender: string, text: string }[]>([
     {
       sender: isDoctor ? 'patient' : 'doctor',
       text: isDoctor
-        ? 'สวัสดีครับคุณหมอ ผมมีอาการปวดหัวและมีไข้สูงครับ ขอคำปรึกษาหน่อยครับ'
-        : 'สวัสดีครับ มีอาการผิดปกติอย่างไรบ้าง สามารถพิมพ์แจ้งรายละเอียดเบื้องต้นไว้ได้เลยครับ'
+        ? 'Hello Doctor, I have a headache and a high fever. Please advise.'
+        : 'Hello, what symptoms are you experiencing? Please describe your condition.'
     }
   ]);
 
   const [inputMsg, setInputMsg] = useState('');
   const [isSending, setIsSending] = useState(false);
 
-  // บล็อกสิทธิ์: ถ้าไม่มี user ส่งมา หรือเป็นแค่พยาบาล (Level 2) ให้เข้าไม่ได้
+  // Access control: block access if no user is provided or the user is only a nurse (Level 2)
   if (!user || user.clearanceLevel === 2) {
     return (
       <div className="container animate-fade-in" style={{ padding: '80px 20px', textAlign: 'center', maxWidth: '800px' }}>
         <AlertCircle size={64} style={{ color: 'var(--accent-warning)', margin: '0 auto 24px' }} />
         <h2 style={{ marginBottom: '16px' }}>Restricted Access</h2>
         <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem', lineHeight: '1.6' }}>
-          ระบบ Teleconsultation นี้สงวนสิทธิ์เปิดให้เฉพาะ <strong>ผู้ป่วย (Patient)</strong> และ <strong>แพทย์ผู้เชี่ยวชาญ (Doctor)</strong> เท่านั้น<br />
-          พนักงานหรือพยาบาล กรุณาตรวจสอบข้อมูลผ่านเมนู Patient's Data แทนครับ
+          This teleconsultation system is reserved for <strong>Patients</strong> and <strong>Doctors</strong> only.<br />
+          Staff or nurses should check information through the Patient's Data menu instead.
         </p>
       </div>
     );
@@ -53,23 +53,23 @@ export const ConsultDoctor: React.FC<ConsultProps> = ({ user }) => {
 
     try {
       if (!isDoctor) {
-        // [ฝั่งคนไข้] บันทึกอาการลง Database ในตาราง medical_records
+        // [Patient side] save symptoms to the medical_records table
         await supabase.from('medical_records').insert({
           patient_id: user.id,
           title: 'Symptom Report (Teleconsult)',
           description: newMsg,
-          required_clearance: 1 // Level 1 เพื่อให้คนไข้ดูประวัติย้อนหลังของตัวเองได้
+          required_clearance: 1 // Level 1 so the patient can view their own history later
         });
 
         setTimeout(() => {
-          setMessages(prev => [...prev, { sender: 'doctor', text: 'ระบบได้บันทึกอาการของคุณลงในแฟ้มประวัติผู้ป่วยเรียบร้อยแล้วครับ หมอจะตรวจสอบและประเมินอาการเพิ่มเติมนะครับ' }]);
+          setMessages(prev => [...prev, { sender: 'doctor', text: 'Your symptoms have been recorded in your medical history. The doctor will review and assess your condition further.' }]);
           setIsSending(false);
         }, 1500);
 
       } else {
-        // [ฝั่งคุณหมอ] จำลองคนไข้ตอบกลับ
+        // [Doctor side] simulate patient response
         setTimeout(() => {
-          setMessages(prev => [...prev, { sender: 'patient', text: 'รับทราบครับคุณหมอ ขอบคุณสำหรับคำแนะนำครับ' }]);
+          setMessages(prev => [...prev, { sender: 'patient', text: 'Understood, Doctor. Thank you for your advice.' }]);
           setIsSending(false);
         }, 1500);
       }
@@ -146,7 +146,7 @@ export const ConsultDoctor: React.FC<ConsultProps> = ({ user }) => {
             })}
             {isSending && (
               <div style={{ alignSelf: 'flex-start', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                {isDoctor ? 'Patient is typing...' : 'กำลังบันทึกอาการลงฐานข้อมูล...'}
+                {isDoctor ? 'Patient is typing...' : 'Saving symptom report to the database...'}
               </div>
             )}
           </div>
@@ -155,7 +155,7 @@ export const ConsultDoctor: React.FC<ConsultProps> = ({ user }) => {
             <input
               type="text"
               className="form-input"
-              placeholder={isDoctor ? "พิมพ์คำแนะนำหรือสอบถามอาการคนไข้..." : "ระบุอาการของคุณที่นี่..."}
+              placeholder={isDoctor ? "Type your advice or ask the patient..." : "Describe your symptoms here..."}
               style={{ flex: 1 }}
               value={inputMsg}
               onChange={(e) => setInputMsg(e.target.value)}

@@ -32,7 +32,7 @@ const base64ToBuffer = (base64: string): ArrayBuffer => {
 };
 
 // Derive an AES-GCM key from a master password
-const deriveKey = async (password: string, salt: Uint8Array): Promise<CryptoKey> => {
+const deriveKey = async (password: string, salt: BufferSource): Promise<CryptoKey> => {
   const keyMaterial = await window.crypto.subtle.importKey(
     'raw',
     encodeStr(password),
@@ -94,7 +94,7 @@ export const decryptData = async (encryptedBase64: string, password: string): Pr
     // Extract salt, iv, and ciphertext
     const salt = combined.slice(0, 16);
     const iv = combined.slice(16, 16 + 12);
-    const ciphertext = combined.slice(16 + 12);
+    const ciphertext: BufferSource = combined.slice(16 + 12);
     
     const key = await deriveKey(password, salt);
     
