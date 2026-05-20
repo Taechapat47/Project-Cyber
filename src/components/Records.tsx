@@ -4,6 +4,8 @@ import type { User, ClassificationLevel } from '../lib/security';
 import { Database, Eye, EyeOff, ShieldAlert, Key, User as UserIcon, HeartPulse } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { store } from '../lib/store';
+import { MfaAuthenticator } from './MfaAuthenticator';
 
 interface DoctorProfile {
   id: string;
@@ -169,26 +171,23 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
     setSelectedDoctor(doc);
     setSelectedPatient(null);
     resetSecurityState(doc.clearance_level);
+    if (user) store.logAction(user.id, 'VIEW_DOCTOR', doc.id);
   };
 
   const handleViewPatient = (pat: PatientProfile) => {
     setSelectedPatient(pat);
     setSelectedDoctor(null);
     resetSecurityState(pat.clearance_level);
+    if (user) store.logAction(user.id, 'VIEW_PATIENT', pat.id);
   };
 
   const handleDecrypt = async (e: React.FormEvent) => {
     e.preventDefault();
     const targetLevel = selectedDoctor ? selectedDoctor.clearance_level : selectedPatient ? selectedPatient.clearance_level : 0;
+    const targetId = selectedDoctor ? selectedDoctor.id : selectedPatient ? selectedPatient.id : '';
 
     if (targetLevel >= ClassificationLevels.CONFIDENTIAL && !mfaVerified) {
-      if (mfaCode === '123456') {
-        setMfaVerified(true);
-        setError('');
-      } else {
-        setError('Invalid MFA Code. Hint: Use 123456');
-        return;
-      }
+      return; // Should not reach here — MFA component handles verification first
     }
 
     setIsDecrypting(true);
@@ -197,6 +196,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
     setTimeout(() => {
       setIsUnlocked(true);
       setIsDecrypting(false);
+      if (user) store.logAction(user.id, 'DECRYPT_RECORD', targetId);
     }, 600);
   };
 
@@ -205,10 +205,14 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
       case 1: return 'badge-public';
       case 2: return 'badge-internal';
       case 3: return 'badge-confidential';
-      case 4: return 'badge-restricted';
+      case 4: return 'badge-top-secret';
       default: return '';
     }
   };
+
+  // Field-level RBAC: Nurse (Level 2) = basic data only, Doctor (Level 3+) = full data
+  const isNurse = user?.clearanceLevel === ClassificationLevels.INTERNAL;
+  const canSeeDeepData = (user?.clearanceLevel ?? 0) >= ClassificationLevels.CONFIDENTIAL;
 
   const renderPatientTable = () => (
     <table className="data-table" style={{ margin: 0, width: '100%', border: 'none' }}>
@@ -219,7 +223,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
           <th>Date of Birth</th>
           <th>Gender</th>
           <th>Blood Type</th>
-          <th>Emergency Contact</th>
+          {canSeeDeepData && <th>Emergency Contact</th>}
           <th style={{ textAlign: 'right', paddingRight: '20px' }}>Action</th>
         </tr>
       </thead>
@@ -238,7 +242,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
             <td>{pat.date_of_birth}</td>
             <td>{pat.gender}</td>
             <td><span style={{ color: 'var(--accent-danger)', fontWeight: 'bold' }}>{pat.blood_type}</span></td>
-            <td>{pat.emergency_contact}</td>
+            {canSeeDeepData && <td>{pat.emergency_contact}</td>}
             <td style={{ textAlign: 'right', paddingRight: '20px' }}>
               <button className="btn btn-secondary" style={{ padding: '6px 12px', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }} onClick={() => handleViewPatient(pat)}>
                 <Eye size={14} /> View Details
@@ -257,8 +261,8 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
           <th style={{ paddingLeft: '20px' }}>ID</th>
           <th>Name - Surname</th>
           <th>Specialty</th>
-          <th>License Number</th>
-          <th>Phone</th>
+          {canSeeDeepData && <th>License Number</th>}
+          {canSeeDeepData && <th>Phone</th>}
           <th>Level</th>
           <th style={{ textAlign: 'right', paddingRight: '20px' }}>Action</th>
         </tr>
@@ -269,8 +273,8 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
             <td style={{ paddingLeft: '20px', color: 'var(--text-muted)', fontSize: '0.9rem' }}>{doc.id.slice(0, 8)}...</td>
             <td style={{ fontWeight: '500' }}>{doc.username}</td>
             <td>{doc.specialty}</td>
-            <td>{doc.license_number}</td>
-            <td>{doc.phone}</td>
+            {canSeeDeepData && <td>{doc.license_number}</td>}
+            {canSeeDeepData && <td>{doc.phone}</td>}
             <td>
               <span className={`badge ${getBadgeClass(doc.clearance_level)}`}>
                 {getClassificationName(doc.clearance_level)}
@@ -370,14 +374,22 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                     <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Specialty</strong>
                     <div>{selectedDoctor.specialty}</div>
                   </div>
-                  <div>
-                    <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>License Number</strong>
-                    <div>{selectedDoctor.license_number}</div>
-                  </div>
-                  <div>
-                    <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Contact Phone</strong>
-                    <div>{selectedDoctor.phone}</div>
-                  </div>
+                  {canSeeDeepData ? (
+                    <>
+                      <div>
+                        <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>License Number</strong>
+                        <div>{selectedDoctor.license_number}</div>
+                      </div>
+                      <div>
+                        <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Contact Phone</strong>
+                        <div>{selectedDoctor.phone}</div>
+                      </div>
+                    </>
+                  ) : (
+                    <div style={{ padding: '12px', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.3)', borderRadius: '8px', color: 'var(--accent-warning)', fontSize: '0.9rem' }}>
+                      🔒 License and contact details require Level 3+ (Doctor) clearance.
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (
@@ -387,11 +399,17 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                 </p>
 
                 {selectedDoctor.clearance_level >= ClassificationLevels.CONFIDENTIAL && !mfaVerified && (
-                  <div className="form-group" style={{ background: 'rgba(239, 68, 68, 0.05)', padding: '16px', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)', marginBottom: '20px' }}>
-                    <label className="form-label" style={{ color: 'var(--accent-danger)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1rem' }}>
-                      <ShieldAlert size={16} /> Layer 1 MFA Verification
-                    </label>
-                    <input type="text" className="form-input" placeholder="Enter 6-digit MFA Code (Hint: 123456)" value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} style={{ fontSize: '1.1rem', letterSpacing: '2px', textAlign: 'center' }} />
+                  <div style={{ marginBottom: '20px' }}>
+                    <MfaAuthenticator
+                      onVerified={() => {
+                        setMfaVerified(true);
+                        setError('');
+                        if (user) store.logAction(user.id, 'MFA_VERIFIED', selectedDoctor.id);
+                      }}
+                      onFailed={() => {
+                        if (user) store.logAction(user.id, 'MFA_FAILED', selectedDoctor.id);
+                      }}
+                    />
                   </div>
                 )}
 
@@ -454,10 +472,12 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                     <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Blood Type</strong>
                     <div style={{ color: 'var(--accent-danger)', fontWeight: 'bold' }}>{selectedPatient.blood_type}</div>
                   </div>
-                  <div>
-                    <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Emergency Contact</strong>
-                    <div>{selectedPatient.emergency_contact}</div>
-                  </div>
+                  {canSeeDeepData && (
+                    <div>
+                      <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Emergency Contact</strong>
+                      <div>{selectedPatient.emergency_contact}</div>
+                    </div>
+                  )}
                 </div>
 
                 {/* อัปเดตส่วนโชว์ประวัติทางการแพทย์และรายการอาการ */}
@@ -494,11 +514,17 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                 </p>
 
                 {selectedPatient.clearance_level >= ClassificationLevels.CONFIDENTIAL && !mfaVerified && (
-                  <div className="form-group" style={{ background: 'rgba(239, 68, 68, 0.05)', padding: '16px', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)', marginBottom: '20px' }}>
-                    <label className="form-label" style={{ color: 'var(--accent-danger)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1rem' }}>
-                      <ShieldAlert size={16} /> Layer 1 MFA Verification
-                    </label>
-                    <input type="text" className="form-input" placeholder="Enter 6-digit MFA Code (Hint: 123456)" value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} style={{ fontSize: '1.1rem', letterSpacing: '2px', textAlign: 'center' }} />
+                  <div style={{ marginBottom: '20px' }}>
+                    <MfaAuthenticator
+                      onVerified={() => {
+                        setMfaVerified(true);
+                        setError('');
+                        if (user) store.logAction(user.id, 'MFA_VERIFIED', selectedPatient.id);
+                      }}
+                      onFailed={() => {
+                        if (user) store.logAction(user.id, 'MFA_FAILED', selectedPatient.id);
+                      }}
+                    />
                   </div>
                 )}
 

@@ -104,7 +104,7 @@ export const Vault: React.FC<VaultProps> = ({ user, onSuccess }) => {
       case 1: return 'badge-public';
       case 2: return 'badge-internal';
       case 3: return 'badge-confidential';
-      case 4: return 'badge-restricted';
+      case 4: return 'badge-top-secret';
       default: return '';
     }
   };

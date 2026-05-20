@@ -38,6 +38,9 @@ function App() {
   }, [location, navigate]);
 
   const handleLogout = () => {
+    if (user) {
+      store.logAction(user.id, 'LOGOUT', '');
+    }
     store.logout();
     setUser(null);
     navigate('/');

@@ -22,3 +22,15 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment variables (SENSITIVE — contains Supabase keys)
+.env
+.env.local
+.env.*.local
+
+# Database backups (SENSITIVE)
+backup.sql
+*.sql.bak
+
+# PDF project files (not needed in repo)
+*.pdf

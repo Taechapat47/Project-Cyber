@@ -201,7 +201,7 @@ p {
 .badge-public { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
 .badge-internal { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
 .badge-confidential { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
-.badge-restricted { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+.badge-top-secret { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
 
 /* Layout Helpers */
 .container {

@@ -4,7 +4,7 @@ export const ClassificationLevels = {
   PUBLIC: 1 as ClassificationLevel,
   INTERNAL: 2 as ClassificationLevel,
   CONFIDENTIAL: 3 as ClassificationLevel,
-  RESTRICTED: 4 as ClassificationLevel,
+  TOP_SECRET: 4 as ClassificationLevel,
 };
 
 export const getClassificationName = (level: ClassificationLevel): string => {
@@ -12,7 +12,7 @@ export const getClassificationName = (level: ClassificationLevel): string => {
     case ClassificationLevels.PUBLIC: return 'Guest/Patient';
     case ClassificationLevels.INTERNAL: return 'Nurse';
     case ClassificationLevels.CONFIDENTIAL: return 'Doctor';
-    case ClassificationLevels.RESTRICTED: return 'Director';
+    case ClassificationLevels.TOP_SECRET: return 'Director';
     default: return 'Unknown';
   }
 };
@@ -38,7 +38,7 @@ export interface DataAsset {
  * Level 1 (Public): Everyone (even guests) can read.
  * Level 2 (Internal): Staff/Doctor/Admin (>= Level 2) can read.
  * Level 3 (Confidential): Doctor/Admin (>= Level 3) can read. Patients (Level 1) can read ONLY IF ownerId matches their ID.
- * Level 4 (Restricted): Admin (Level 4) can read.
+ * Level 4 (Top Secret): Admin (Level 4) can read.
  */
 export const canReadData = (user: User | null, asset: DataAsset): boolean => {
   const dataLevel = asset.classificationLevel;
@@ -67,7 +67,7 @@ export const autoClassifyData = (content: string): ClassificationLevel => {
     /financial account/i.test(contentLower) ||
     /root access/i.test(contentLower)
   ) {
-    return ClassificationLevels.RESTRICTED;
+    return ClassificationLevels.TOP_SECRET;
   }
 
   // Rules for Confidential (Level 3)
