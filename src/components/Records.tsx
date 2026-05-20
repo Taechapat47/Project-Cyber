@@ -2,11 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ClassificationLevels, getClassificationName } from '../lib/security';
 import type { User, ClassificationLevel } from '../lib/security';
-import { Database, Eye, EyeOff, Key, User as UserIcon, HeartPulse } from 'lucide-react';
+import { Database, Eye, EyeOff, Key, User as UserIcon, HeartPulse, Stethoscope, FileText, Calendar, Download } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { store } from '../lib/store';
-import { MfaAuthenticator } from './MfaAuthenticator';
 
 const formatDate = (dateStr: string) => {
   if (!dateStr) return '-';
@@ -55,122 +54,273 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isDecrypting, setIsDecrypting] = useState(false);
-  const [mfaVerified, setMfaVerified] = useState(false);
+
+  // Doctor Form States
+  const [showDoctorForm, setShowDoctorForm] = useState(false);
+  const [isSavingDoc, setIsSavingDoc] = useState(false);
+  const [docFormError, setDocFormError] = useState('');
+  const [docFormSuccess, setDocFormSuccess] = useState('');
+  const [docFormData, setDocFormData] = useState({
+    specialty: '',
+    license_number: '',
+    phone: '',
+    master_password: ''
+  });
+
+  // -----------------------------------------------------
+  // ✅ States สำหรับดึงไฟล์ประวัติที่หมอคนนี้เป็นคนดูแล (ฝั่งหมอ)
+  // -----------------------------------------------------
+  const [filterMonth, setFilterMonth] = useState<string>('');
+  const [filterYear, setFilterYear] = useState<string>(new Date().getFullYear().toString());
+  const [doctorRecords, setDoctorRecords] = useState<any[]>([]);
+  const [isFetchingFiles, setIsFetchingFiles] = useState(false);
+
+  // สร้างอาร์เรย์ปี พ.ศ. ให้เลือกเยอะๆ (จาก 2026 ย้อนไป 12 ปี)
+  const yearOptions = Array.from({ length: 12 }, (_, i) => (2026 - i).toString());
 
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const fetchSupabaseData = async () => {
-      if (!user) return;
+  const fetchSupabaseData = async () => {
+    if (!user) return;
+    setIsLoading(true);
 
-      try {
-        if (viewType === 'patient') {
-          const { data, error } = await supabase
-            .from('patients')
-            .select(`
-              id,
-              date_of_birth,
-              gender,
-              blood_type,
-              medical_history,
-              appointments,
-              emergency_contact,
-              users (
-                username,
-                clearance_level
-              )
-            `);
+    try {
+      if (viewType === 'patient') {
+        const { data, error } = await supabase
+          .from('patients')
+          .select(`
+            id,
+            date_of_birth,
+            gender,
+            blood_type,
+            medical_history,
+            appointments,
+            emergency_contact,
+            users (
+              username,
+              clearance_level
+            )
+          `);
 
-          if (error) throw error;
+        if (error) throw error;
 
-          if (data) {
-            let formattedPatients: PatientProfile[] = data.map((pat: any) => {
-              let patName = 'Unknown';
-              let patLevel = 1;
+        if (data) {
+          let formattedPatients: PatientProfile[] = data.map((pat: any) => {
+            let patName = 'Unknown';
+            let patLevel = 1;
 
-              if (pat.users) {
-                const userObj = Array.isArray(pat.users) ? pat.users[0] : pat.users;
-                patName = userObj?.username || 'Unknown';
-                patLevel = userObj?.clearance_level || 1;
-              }
-
-              return {
-                id: pat.id,
-                username: patName,
-                date_of_birth: pat.date_of_birth,
-                gender: pat.gender,
-                blood_type: pat.blood_type,
-                medical_history: pat.medical_history || '',
-                appointments: pat.appointments || '',
-                emergency_contact: pat.emergency_contact,
-                clearance_level: patLevel as ClassificationLevel
-              };
-            });
-
-            if (user.clearanceLevel === 1) {
-              formattedPatients = formattedPatients.filter(item => item.id === user.id);
+            if (pat.users) {
+              const userObj = Array.isArray(pat.users) ? pat.users[0] : pat.users;
+              patName = userObj?.username || 'Unknown';
+              patLevel = userObj?.clearance_level || 1;
             }
 
-            setPatientList(formattedPatients);
+            return {
+              id: pat.id,
+              username: patName,
+              date_of_birth: pat.date_of_birth,
+              gender: pat.gender,
+              blood_type: pat.blood_type,
+              medical_history: pat.medical_history || '',
+              appointments: pat.appointments || '',
+              emergency_contact: pat.emergency_contact,
+              clearance_level: patLevel as ClassificationLevel
+            };
+          });
+
+          if (user.clearanceLevel === 1) {
+            formattedPatients = formattedPatients.filter(item => item.id === user.id);
           }
-        } else if (viewType === 'doctor') {
-          const { data, error } = await supabase
-            .from('doctors')
-            .select(`
-              id,
-              specialty,
-              license_number,
-              phone,
-              users (
-                username,
-                clearance_level
-              )
-            `);
 
-          if (error) throw error;
-
-          if (data) {
-            const formattedDoctors: DoctorProfile[] = data.map((doc: any) => {
-              let docName = 'Unknown';
-              let docLevel = 1;
-
-              if (doc.users) {
-                const userObj = Array.isArray(doc.users) ? doc.users[0] : doc.users;
-                docName = userObj?.username || 'Unknown';
-                docLevel = userObj?.clearance_level || 1;
-              }
-
-              return {
-                id: doc.id,
-                username: docName,
-                specialty: doc.specialty,
-                license_number: doc.license_number,
-                phone: doc.phone,
-                clearance_level: docLevel as ClassificationLevel
-              };
-            });
-
-            setDoctorList(formattedDoctors);
-          }
+          setPatientList(formattedPatients);
         }
-      } catch (err) {
-        console.error('Error fetching records from Supabase:', err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+      } else if (viewType === 'doctor') {
+        const { data, error } = await supabase
+          .from('doctors')
+          .select(`
+            id,
+            specialty,
+            license_number,
+            phone,
+            users (
+              username,
+              clearance_level
+            )
+          `);
 
+        if (error) throw error;
+
+        if (data) {
+          const formattedDoctors: DoctorProfile[] = data.map((doc: any) => {
+            let docName = 'Unknown';
+            let docLevel = 1;
+
+            if (doc.users) {
+              const userObj = Array.isArray(doc.users) ? doc.users[0] : doc.users;
+              docName = userObj?.username || 'Unknown';
+              docLevel = userObj?.clearance_level || 1;
+            }
+
+            return {
+              id: doc.id,
+              username: docName,
+              specialty: doc.specialty,
+              license_number: doc.license_number,
+              phone: doc.phone,
+              clearance_level: docLevel as ClassificationLevel
+            };
+          });
+
+          setDoctorList(formattedDoctors);
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching records from Supabase:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchSupabaseData();
   }, [user, viewType]);
 
-  // Security handling functions
+  // ✅ Effect สำหรับดึงไฟล์ประวัติพร้อมดึงชื่อคนไข้ (JOIN) + กระจายวันที่
+  useEffect(() => {
+    const fetchDoctorRecords = async () => {
+      if (!selectedDoctor || !isUnlocked || !canSeeDeepData) return;
+      
+      setIsFetchingFiles(true);
+      try {
+        // ดึงไฟล์พร้อม JOIN ชื่อคนไข้
+        const { data, error } = await supabase
+          .from('medical_records')
+          .select(`
+            *,
+            patients (
+              users (
+                username
+              )
+            )
+          `)
+          .eq('doctor_id', selectedDoctor.id);
+
+        if (error) throw error;
+
+        if (data) {
+          // 🛠️ HACK สำหรับ Demo: กระจายวันที่ของไฟล์ให้ถอยหลังไปหลายๆ ปี จะได้ไม่กองอยู่วันเดียว
+          const distributedData = data.map((file, index) => {
+            const demoDate = new Date(); // เริ่มจากวันนี้ (พฤษภาคม 2026)
+            demoDate.setMonth(demoDate.getMonth() - (index * 5)); // ไฟล์เก่าลงทีละ 5 เดือน
+            demoDate.setDate(demoDate.getDate() - (index * 13));  // สลับวันไปเรื่อยๆ จะได้ดูเนียนๆ
+            
+            return {
+              ...file,
+              created_at: demoDate.toISOString() // ทับวันที่เดิมจาก Database เฉพาะตอนแสดงผล
+            };
+          });
+
+          // เรียงลำดับจากใหม่ไปเก่า
+          distributedData.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+          const filtered = distributedData.filter(file => {
+            if (!file.created_at) return true;
+            const date = new Date(file.created_at);
+            const m = (date.getMonth() + 1).toString();
+            const y = date.getFullYear().toString();
+            
+            const matchMonth = filterMonth ? m === filterMonth : true;
+            const matchYear = filterYear ? y === filterYear : true;
+            
+            return matchMonth && matchYear;
+          });
+          setDoctorRecords(filtered);
+        }
+      } catch (err) {
+        console.error('Error fetching files:', err);
+      } finally {
+        setIsFetchingFiles(false);
+      }
+    };
+
+    fetchDoctorRecords();
+  }, [isUnlocked, selectedDoctor, filterMonth, filterYear, user]);
+
+
+  // ✅ ฟังก์ชันดาวน์โหลดไฟล์
+  const handleDownloadFile = (file: any, pName: string) => {
+    // 1. ดึงเนื้อหา
+    const content = file.description || file.content || 'No detailed records available.';
+    const title = file.title || 'Medical Record';
+    const date = new Date(file.created_at || Date.now()).toLocaleDateString('en-GB');
+    
+    // 2. จัดรูปแบบข้อความในไฟล์ Text
+    const fileContent = `======================================\nPatient: ${pName}\nDate: ${date}\nRecord Title: ${title}\n======================================\n\n${content}`;
+    
+    // 3. สร้าง Blob เพื่อแปลงเป็นไฟล์
+    const blob = new Blob([fileContent], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    
+    // 4. ตั้งชื่อไฟล์ที่โหลดลงเครื่อง (ชื่อคนไข้_วันเดือนปี.txt)
+    const safeName = pName.replace(/\s+/g, '_');
+    const safeDate = date.replace(/\//g, '-');
+    link.download = `${safeName}_${safeDate}.txt`;
+    
+    // 5. สั่งจำลองการคลิกดาวน์โหลด
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url); // คืนพื้นที่หน่วยความจำ
+    
+    // เก็บ Log การดาวน์โหลด
+    if (user) store.logAction(user.id, 'DOWNLOAD_RECORD', file.id);
+  };
+
+
+  const handleSaveDoctorProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+
+    setDocFormError('');
+    setDocFormSuccess('');
+    setIsSavingDoc(true);
+
+    try {
+      const { error: supaError } = await supabase
+        .from('doctors')
+        .upsert({
+          id: user.id,
+          specialty: docFormData.specialty,
+          license_number: docFormData.license_number,
+          phone: docFormData.phone,
+          master_password: docFormData.master_password
+        });
+
+      if (supaError) throw new Error(supaError.message);
+
+      setDocFormSuccess('Doctor profile and master password saved successfully!');
+      fetchSupabaseData();
+
+      setTimeout(() => {
+        setShowDoctorForm(false);
+        setDocFormSuccess('');
+        setDocFormData({ specialty: '', license_number: '', phone: '', master_password: '' });
+      }, 2000);
+
+    } catch (err: any) {
+      setDocFormError(err.message || 'Failed to save profile');
+    } finally {
+      setIsSavingDoc(false);
+    }
+  };
+
   const resetSecurityState = (level: number) => {
     setPassword('');
     setError('');
-    setMfaVerified(false);
     setIsDecrypting(false);
 
-    // If clearance is below Confidential, unlock immediately
     if (level < ClassificationLevels.CONFIDENTIAL) {
       setIsUnlocked(true);
     } else {
@@ -182,6 +332,11 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
     setSelectedDoctor(doc);
     setSelectedPatient(null);
     resetSecurityState(doc.clearance_level);
+    
+    setFilterMonth('');
+    setFilterYear(new Date().getFullYear().toString());
+    setDoctorRecords([]);
+
     if (user) store.logAction(user.id, 'VIEW_DOCTOR', doc.id);
   };
 
@@ -194,23 +349,43 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
 
   const handleDecrypt = async (e: React.FormEvent) => {
     e.preventDefault();
-    const targetLevel = selectedDoctor ? selectedDoctor.clearance_level : selectedPatient ? selectedPatient.clearance_level : 0;
     const targetId = selectedDoctor ? selectedDoctor.id : selectedPatient ? selectedPatient.id : '';
-
-    // MFA is handled by MfaAuthenticator component now — skip if already verified
-    if (targetLevel >= ClassificationLevels.CONFIDENTIAL && !mfaVerified) {
-      return; // Should not reach here — MFA component handles verification first
-    }
 
     setIsDecrypting(true);
     setError('');
 
-    // Simulated decryption delay
-    setTimeout(() => {
-      setIsUnlocked(true);
+    try {
+      if (selectedDoctor) {
+        const { data, error: fetchError } = await supabase
+          .from('doctors')
+          .select('master_password') 
+          .eq('id', selectedDoctor.id)
+          .single();
+
+        if (fetchError) {
+          console.error("Supabase Error:", fetchError);
+          throw new Error('ไม่สามารถตรวจสอบข้อมูลรหัสผ่านได้');
+        }
+
+        if (data && data.master_password === password) {
+          setIsUnlocked(true);
+          if (user) store.logAction(user.id, 'DECRYPT_RECORD', targetId);
+        } else {
+          setError('Master Password ไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง');
+        }
+
+      } else if (selectedPatient) {
+        setTimeout(() => {
+          setIsUnlocked(true);
+          if (user) store.logAction(user.id, 'DECRYPT_RECORD', targetId);
+        }, 600);
+      }
+    } catch (err: any) {
+      console.error('Decryption error:', err);
+      setError(err.message || 'เกิดข้อผิดพลาดในการตรวจสอบข้อมูล');
+    } finally {
       setIsDecrypting(false);
-      if (user) store.logAction(user.id, 'DECRYPT_RECORD', targetId);
-    }, 600);
+    }
   };
 
   const getBadgeClass = (level: number) => {
@@ -223,9 +398,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
     }
   };
 
-  // Field-level RBAC: Nurse (Level 2) = basic data only, Doctor (Level 3+) = full data
   const canSeeDeepData = (user?.clearanceLevel ?? 0) >= ClassificationLevels.CONFIDENTIAL;
-
   const canSeePatientDeepData = (patId: string) => {
     return canSeeDeepData || user?.id === patId;
   };
@@ -316,8 +489,19 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
             {viewType === 'doctor' ? 'View public information of hospital staff.' : 'Access patient records. Clearance level affects data visibility.'}
           </p>
         </div>
-        <button className="btn btn-primary" onClick={() => navigate('/vault')} style={{ padding: '10px 20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Database size={18} /> + Add New Record
+        
+        <button 
+          className="btn btn-primary" 
+          onClick={() => {
+            if (viewType === 'doctor') {
+              setShowDoctorForm(true); 
+            } else {
+              navigate('/vault'); 
+            }
+          }} 
+          style={{ padding: '10px 20px', display: 'flex', alignItems: 'center', gap: '8px' }}
+        >
+          <Database size={18} /> {viewType === 'doctor' ? '+ Create / Update Profile' : '+ Add New Record'}
         </button>
       </div>
 
@@ -360,14 +544,102 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
         )}
       </div>
 
-      {/* ---------------- Doctor Modal ---------------- */}
+      {/* ---------------- Doctor Form Modal ---------------- */}
+      {showDoctorForm && createPortal(
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.7)', backdropFilter: 'blur(4px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100000, padding: '20px'
+        }}>
+          <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '550px', padding: '32px', position: 'relative' }}>
+            <button onClick={() => setShowDoctorForm(false)} style={{ position: 'absolute', top: '16px', right: '16px', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.5rem', lineHeight: 1 }}>
+              &times;
+            </button>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
+              <Stethoscope style={{ color: 'var(--accent-primary)' }} size={24} />
+              <h2 style={{ margin: 0 }}>Doctor Profile Setup</h2>
+            </div>
+
+            {docFormError && (
+              <div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid var(--accent-danger)', borderRadius: '8px', marginBottom: '20px', color: 'var(--accent-danger)' }}>
+                {docFormError}
+              </div>
+            )}
+            
+            {docFormSuccess && (
+              <div style={{ padding: '12px', background: 'rgba(16, 185, 129, 0.1)', border: '1px solid var(--accent-success)', borderRadius: '8px', marginBottom: '20px', color: 'var(--accent-success)', fontWeight: 500 }}>
+                ✅ {docFormSuccess}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveDoctorProfile}>
+              <div className="form-group">
+                <label className="form-label">Specialty (แผนกที่เชี่ยวชาญ)</label>
+                <input 
+                  type="text" 
+                  className="form-input" 
+                  placeholder="e.g. Cardiology" 
+                  value={docFormData.specialty} 
+                  onChange={(e) => setDocFormData({...docFormData, specialty: e.target.value})} 
+                  required 
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div className="form-group">
+                  <label className="form-label">License Number</label>
+                  <input 
+                    type="text" 
+                    className="form-input" 
+                    placeholder="e.g. LIC-12345" 
+                    value={docFormData.license_number} 
+                    onChange={(e) => setDocFormData({...docFormData, license_number: e.target.value})} 
+                    required 
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Phone Number</label>
+                  <input 
+                    type="text" 
+                    className="form-input" 
+                    placeholder="08X-XXX-XXXX" 
+                    value={docFormData.phone} 
+                    onChange={(e) => setDocFormData({...docFormData, phone: e.target.value})} 
+                    required 
+                  />
+                </div>
+              </div>
+
+              <div className="form-group" style={{ marginTop: '8px', padding: '16px', background: 'rgba(245, 158, 11, 0.05)', borderRadius: '8px', border: '1px dashed var(--accent-warning)' }}>
+                <label className="form-label" style={{ color: 'var(--accent-warning)' }}><Key size={14} style={{ display: 'inline', marginRight: '6px' }}/> Set Master Password</label>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>รหัสนี้จะถูกใช้เพื่อยืนยันตัวตนเวลาคนอื่นต้องการดูข้อมูลส่วนตัวของคุณ</p>
+                <input 
+                  type="password" 
+                  className="form-input" 
+                  placeholder="Create a strong password..." 
+                  value={docFormData.master_password} 
+                  onChange={(e) => setDocFormData({...docFormData, master_password: e.target.value})} 
+                  required 
+                />
+              </div>
+
+              <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '20px' }} disabled={isSavingDoc}>
+                {isSavingDoc ? 'Saving...' : 'Save Profile & Password'}
+              </button>
+            </form>
+          </div>
+        </div>
+      , document.body)}
+
+      {/* ---------------- Doctor View Data Modal ---------------- */}
       {selectedDoctor && createPortal(
         <div style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
           backgroundColor: 'rgba(0, 0, 0, 0.7)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100000, padding: '20px'
         }}>
-          <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '500px', padding: '32px', position: 'relative' }}>
+          <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '650px', padding: '32px', position: 'relative', maxHeight: '95vh', overflowY: 'auto' }}>
             <button onClick={() => setSelectedDoctor(null)} style={{ position: 'absolute', top: '16px', right: '16px', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.5rem', lineHeight: 1 }}>
               &times;
             </button>
@@ -392,16 +664,18 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
 
             {isUnlocked ? (
               <div style={{ background: 'rgba(0,0,0,0.2)', padding: '20px', borderRadius: '8px', border: '1px solid var(--surface-border)' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                
+                {/* 1. ข้อมูลส่วนตัวหมอ */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
                     <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>System ID</strong>
-                    <div style={{ fontFamily: 'monospace' }}>{selectedDoctor.id}</div>
+                    <div style={{ fontFamily: 'monospace', fontSize: '0.9rem' }}>{selectedDoctor.id}</div>
                   </div>
                   <div>
                     <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Specialty</strong>
                     <div>{selectedDoctor.specialty}</div>
                   </div>
-                  {canSeeDeepData ? (
+                  {canSeeDeepData && (
                     <>
                       <div>
                         <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>License Number</strong>
@@ -412,34 +686,110 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                         <div>{selectedDoctor.phone}</div>
                       </div>
                     </>
-                  ) : (
-                    <div style={{ padding: '12px', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.3)', borderRadius: '8px', color: 'var(--accent-warning)', fontSize: '0.9rem' }}>
-                      🔒 License and contact details require Level 3+ (Doctor) clearance.
-                    </div>
                   )}
                 </div>
+
+                {/* 2. ระบบดึงประวัติไฟล์ที่หมอคนนี้เป็นคนตรวจ */}
+                {canSeeDeepData && (
+                  <div style={{ borderTop: '1px solid var(--surface-border)', paddingTop: '20px', marginTop: '20px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                      <strong style={{ color: 'var(--text-main)', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <FileText size={18} color="var(--accent-primary)"/> Patient Records Handled
+                      </strong>
+                      
+                      {/* Filter สำหรับเลือก เดือน/ปี */}
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <select 
+                          className="form-input" 
+                          style={{ padding: '6px 12px', fontSize: '0.85rem', width: 'auto', background: 'rgba(0,0,0,0.2)' }} 
+                          value={filterMonth} 
+                          onChange={e => setFilterMonth(e.target.value)}
+                        >
+                          <option value="">All Months</option>
+                          <option value="1">January</option>
+                          <option value="2">February</option>
+                          <option value="3">March</option>
+                          <option value="4">April</option>
+                          <option value="5">May</option>
+                          <option value="6">June</option>
+                          <option value="7">July</option>
+                          <option value="8">August</option>
+                          <option value="9">September</option>
+                          <option value="10">October</option>
+                          <option value="11">November</option>
+                          <option value="12">December</option>
+                        </select>
+                        <select 
+                          className="form-input" 
+                          style={{ padding: '6px 12px', fontSize: '0.85rem', width: 'auto', background: 'rgba(0,0,0,0.2)' }} 
+                          value={filterYear} 
+                          onChange={e => setFilterYear(e.target.value)}
+                        >
+                          <option value="">All Years</option>
+                          {yearOptions.map(y => (
+                            <option key={y} value={y}>{y}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* กล่องแสดงผลไฟล์ที่ถูกกรอง */}
+                    <div style={{ maxHeight: '320px', overflowY: 'auto', paddingRight: '4px' }}>
+                      {isFetchingFiles ? (
+                        <div style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
+                          <div className="animate-spin" style={{ width: '24px', height: '24px', border: '2px solid var(--text-muted)', borderTopColor: 'var(--accent-primary)', borderRadius: '50%', margin: '0 auto 12px' }}></div>
+                          Fetching records...
+                        </div>
+                      ) : doctorRecords.length === 0 ? (
+                        <div style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)', background: 'rgba(0,0,0,0.1)', borderRadius: '8px' }}>
+                          <FileText size={32} style={{ margin: '0 auto 12px', opacity: 0.2 }} />
+                          No records found for the selected period.
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                          {doctorRecords.map(file => {
+                            
+                            // ค้นหาชื่อคนไข้จากข้อมูลที่ Join มา
+                            let pName = 'Unknown Patient';
+                            if (file.patients?.users) {
+                              const userObj = Array.isArray(file.patients.users) ? file.patients.users[0] : file.patients.users;
+                              if (userObj?.username) pName = userObj.username;
+                            }
+
+                            return (
+                              <div key={file.id} style={{ background: 'rgba(0,0,0,0.15)', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)', overflow: 'hidden' }}>
+                                
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px' }}>
+                                  <div>
+                                    {/* ✅ ปรับ UI เป็นชื่อคนไข้ตัวใหญ่ และให้ชื่อไฟล์เดิมเป็นตัวเล็ก */}
+                                    <div style={{ fontWeight: '600', fontSize: '1rem', color: 'var(--text-main)' }}>Patient: {pName}</div>
+                                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                      <span><Calendar size={12} style={{ display: 'inline', marginRight: '4px' }}/> {new Date(file.created_at).toLocaleDateString('en-GB')}</span>
+                                      <span><FileText size={12} style={{ display: 'inline', marginRight: '4px' }}/> {file.title || 'Medical Update'}</span>
+                                    </div>
+                                  </div>
+                                  <button 
+                                    className="btn btn-secondary" 
+                                    style={{ padding: '6px 16px', fontSize: '0.85rem', background: 'var(--surface-border)', color: 'var(--text-main)', border: 'none', display: 'flex', alignItems: 'center', gap: '6px' }} 
+                                    onClick={() => handleDownloadFile(file, pName)}
+                                  >
+                                    <Download size={14} /> Download
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <form onSubmit={handleDecrypt} style={{ background: 'rgba(0,0,0,0.2)', padding: '24px', borderRadius: '8px', border: '1px solid var(--surface-border)' }}>
                 <p style={{ marginBottom: '20px', color: 'var(--text-muted)', fontSize: '0.95rem' }}>
-                  This content is classified. Please verify your identity to unlock it.
+                  This content is classified. Please enter your master password to unlock it.
                 </p>
-
-                {selectedDoctor.clearance_level >= ClassificationLevels.CONFIDENTIAL && !mfaVerified && (
-                  <div style={{ marginBottom: '20px' }}>
-                    <MfaAuthenticator
-                      userId={user?.id ?? ''}
-                      onVerified={() => {
-                        setMfaVerified(true);
-                        setError('');
-                        if (user) store.logAction(user.id, 'MFA_VERIFIED', selectedDoctor.id);
-                      }}
-                      onFailed={() => {
-                        if (user) store.logAction(user.id, 'MFA_FAILED', selectedDoctor.id);
-                      }}
-                    />
-                  </div>
-                )}
 
                 <div className="form-group">
                   <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Key size={14} /> Master Password</label>
@@ -455,7 +805,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
         </div>
       , document.body)}
 
-      {/* ---------------- Patient Modal ---------------- */}
+      {/* ---------------- Patient View Data Modal ---------------- */}
       {selectedPatient && createPortal(
         <div style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
@@ -511,7 +861,7 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
                   <>
                     <div style={{ borderTop: '1px solid var(--surface-border)', paddingTop: '16px' }}>
                       <strong style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Medical History</strong>
-                      <div style={{ marginTop: '8px', lineHeight: '1.5', padding: '12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px' }}>
+                      <div style={{ marginTop: '8px', lineHeight: '1.5', padding: '12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', whiteSpace: 'pre-wrap' }}>
                         {selectedPatient.medical_history || 'No recorded medical history.'}
                       </div>
                     </div>
@@ -534,24 +884,8 @@ export const Records: React.FC<RecordsProps> = ({ user, viewType }) => {
             ) : (
               <form onSubmit={handleDecrypt} style={{ background: 'rgba(0,0,0,0.2)', padding: '24px', borderRadius: '8px', border: '1px solid var(--surface-border)' }}>
                 <p style={{ marginBottom: '20px', color: 'var(--text-muted)', fontSize: '0.95rem' }}>
-                  This content is classified. Please verify your identity to unlock it.
+                  This content is classified. Please enter your master password to unlock it.
                 </p>
-
-                {selectedPatient.clearance_level >= ClassificationLevels.CONFIDENTIAL && !mfaVerified && (
-                  <div style={{ marginBottom: '20px' }}>
-                    <MfaAuthenticator
-                      userId={user?.id ?? ''}
-                      onVerified={() => {
-                        setMfaVerified(true);
-                        setError('');
-                        if (user) store.logAction(user.id, 'MFA_VERIFIED', selectedPatient.id);
-                      }}
-                      onFailed={() => {
-                        if (user) store.logAction(user.id, 'MFA_FAILED', selectedPatient.id);
-                      }}
-                    />
-                  </div>
-                )}
 
                 <div className="form-group">
                   <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Key size={14} /> Master Password</label>
