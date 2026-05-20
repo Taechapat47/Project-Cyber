@@ -1,13 +1,8 @@
 import React from 'react';
-import type { User } from '../lib/security';
 import { User as UserIcon, Activity, Bed, Stethoscope, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
-interface DashboardProps {
-  user: User | null;
-}
-
-export const Dashboard: React.FC<DashboardProps> = () => {
+export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
 
   return (

@@ -1,25 +1,24 @@
 import { useState, useEffect } from 'react';
-import { Routes, Route, useNavigate, Navigate } from 'react-router-dom';
+import { Routes, Route, useNavigate, Navigate, useLocation } from 'react-router-dom';
 import { Login } from './components/Modal/Login';
 import { Register } from './components/Modal/Register';
-import { Dashboard } from './components/Dashboard';
+import { Dashboard } from './components/Page/Dashboard';
 import { Vault } from './components/Vault';
 import { Records } from './components/Records';
-import { About } from './components/About';
-import { Contact } from './components/Contact';
-import { News } from './components/News';
-import { TopSecret } from './components/TopSecret';
-import { AuditLogViewer } from './components/AuditLogViewer';
+import { About } from './components/Page/About';
+import { Contact } from './components/Page/Contact';
 import { Header } from './components/Header/Header';
 import { Footer } from './components/Footer';
 import { NotFound } from './components/NotFound';
 import { MyAppointments } from './components/MyAppointments';
+import { TopSecret } from './components/TopSecret';
+import { AuditLogViewer } from './components/AuditLogViewer';
+import { News } from './components/News';
+import { ConsultDoctor } from './components/Page/ConsultDoctor';
+import { BookAppointment } from './components/Page/BookAppointment';
 import type { User } from './lib/security';
 import { store } from './lib/store';
 import './index.css';
-
-import { ConsultDoctor } from './components/ConsultDoctor';
-import { BookAppointment } from './components/BookAppointment';
 
 const RequireAuth = ({ user, setShowLoginModal, children }: { user: User | null, setShowLoginModal: (show: boolean) => void, children: React.ReactNode }) => {
   useEffect(() => {
@@ -36,6 +35,21 @@ function App() {
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const currentUser = store.getCurrentUser();
+    if (currentUser) {
+      setUser(currentUser);
+    }
+  }, []);
+
+  useEffect(() => {
+    if ((location.state as any)?.showLogin) {
+      setShowLoginModal(true);
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location, navigate]);
 
   const handleLogout = () => {
     if (user) {
@@ -52,7 +66,7 @@ function App() {
 
       <main style={{ width: '100%' }}>
         <Routes>
-          <Route path="/" element={<Dashboard user={user} />} />
+          <Route path="/" element={<Dashboard />} />
           <Route path="/about" element={<div className="container"><About /></div>} />
           <Route path="/contact" element={<div className="container"><Contact /></div>} />
           <Route path="/news" element={<News />} />
@@ -73,8 +87,8 @@ function App() {
       {/* Modals overlay */}
       {showLoginModal && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000 }}>
-          <Login 
-            onSwitchToRegister={() => { setShowLoginModal(false); setShowRegisterModal(true); }} 
+          <Login
+            onSwitchToRegister={() => { setShowLoginModal(false); setShowRegisterModal(true); }}
             onClose={() => setShowLoginModal(false)}
             onLoginSuccess={(u) => { setUser(u); setShowLoginModal(false); navigate('/'); }}
           />
@@ -82,8 +96,8 @@ function App() {
       )}
       {showRegisterModal && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000 }}>
-          <Register 
-            onSwitchToLogin={() => { setShowRegisterModal(false); setShowLoginModal(true); }} 
+          <Register
+            onSwitchToLogin={() => { setShowRegisterModal(false); setShowLoginModal(true); }}
             onClose={() => setShowRegisterModal(false)}
           />
         </div>
